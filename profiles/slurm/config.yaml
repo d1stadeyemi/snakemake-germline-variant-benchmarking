@@ -1,5 +1,6 @@
 # SLURM profile (Snakemake 9 + snakemake-executor-plugin-slurm 2.x).
-# Set up for UTK ISAAC-NG. On another cluster, edit the three lines marked EDIT.
+# No cluster details live here: account, partition and QOS come from your
+# git-ignored hpc.env, which run.sh loads into these environment variables.
 executor: slurm
 jobs: 50
 software-deployment-method:
@@ -7,9 +8,9 @@ software-deployment-method:
   - apptainer
 
 default-resources:
-  slurm_account: "act-utk0009"        # EDIT: your SLURM account
-  slurm_partition: "condo-rmccord"     # EDIT: your partition
-  slurm_extra: "'--qos=condo'"         # EDIT: your QOS (or remove the line)
+  slurm_account: "'$HPC_ACCOUNT'"
+  slurm_partition: "'$HPC_PARTITION'"
+  slurm_extra: "'$HPC_SLURM_EXTRA'"   # built by run.sh, e.g. --qos=...
   runtime: 60                          # minutes; heavy rules set their own
   mem_mb: 4000
 

@@ -12,6 +12,37 @@ scope:
             chr11, chr12, chr13, chr14, chr15, chr16, chr17, chr18, chr19,
             chr20, chr21, chr22, chrX, chrY]
 
+# ---- external resources (Stage 1) --------------------------------------------
+reference:
+  name: GRCh38_noalt
+  # NCBI GRCh38 analysis set without ALT contigs (UCSC-style chr names).
+  fasta_url: https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna.gz
+
+capture:
+  name: idt_xgen_exome
+  # IDT xGen exome targets used for these samples (from the DeepVariant
+  # exome case study), on GRCh38 without ALT contigs.
+  url: https://storage.googleapis.com/deepvariant/exome-case-study-testdata/idt_capture_novogene.grch38.no_alt.bed
+  padding: 100
+
+stratifications:
+  version: v3.6
+  base_url: https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/genome-stratifications/v3.6/GRCh38@all
+  index: GRCh38-all-stratifications.tsv
+  # Names must match the GIAB index; a wrong name stops the run and lists
+  # the valid ones.
+  include:
+    - GRCh38_notinalldifficultregions        # "easy" regions
+    - GRCh38_alldifficultregions
+    - GRCh38_lowmappabilityall
+    - GRCh38_segdups
+    - GRCh38_AllTandemRepeatsandHomopolymers_slop5
+    - GRCh38_gclt25orgt65_slop50
+    - GRCh38_refseq_cds
+
+test_reads:
+  fraction: 1.0   # used only when scope.mode is chr20
+
 callers: [gatk, deepvariant]
 
 containers:

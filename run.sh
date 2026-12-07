@@ -3,8 +3,12 @@
 # One-command entry point for the pipeline.
 #
 #   ./run.sh test                 # chr20 test run on this machine (4 cores)
-#   ./run.sh full --slurm         # full exome run on a SLURM cluster
+#   ./run.sh full --submit        # full run: submits a SLURM head job, returns
+#   ./run.sh full --slurm         # same, but Snakemake runs in this shell
 #   ./run.sh test --slurm -n      # any extra arguments go straight to snakemake
+#
+# --slurm and --submit read your cluster details from hpc.env (git-ignored).
+# Create it once with:  cp hpc.env.example hpc.env  and edit it.
 #
 # What it does, in order:
 #   1. Finds conda (or mamba). If none is found, installs Miniforge into
@@ -29,7 +33,7 @@ MINIFORGE="$ENV_DIR/miniforge3"
 ENV_FILE="$REPO/environment.yaml"
 
 usage() {
-    sed -n '3,7p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
 }
 
@@ -46,9 +50,40 @@ case "$mode" in
 esac
 
 use_slurm=false
-if [[ "${1:-}" == "--slurm" ]]; then
-    use_slurm=true
-    shift
+submit=false
+case "${1:-}" in
+    --slurm)  use_slurm=true; shift ;;
+    --submit) use_slurm=true; submit=true; shift ;;
+esac
+
+# ---- HPC settings (only for --slurm / --submit) ------------------------------
+if $use_slurm; then
+    if [[ ! -f "$REPO/hpc.env" ]]; then
+        log "Missing hpc.env with your cluster details. Create it with:"
+        log "    cp hpc.env.example hpc.env    # then edit account, partition, QOS"
+        exit 1
+    fi
+    set -a; source "$REPO/hpc.env"; set +a
+    for var in HPC_ACCOUNT HPC_PARTITION; do
+        if [[ -z "${!var:-}" || "${!var}" == your-* ]]; then
+            log "Please set $var in hpc.env"; exit 1
+        fi
+    done
+    # Extra sbatch flags passed to every job by profiles/slurm.
+    export HPC_SLURM_EXTRA="${HPC_QOS:+--qos=$HPC_QOS}"
+fi
+
+# --submit: hand the whole run to a small SLURM "head" job and return at once.
+# The head job runs this same script with --slurm, so setup happens there.
+if $submit; then
+    mkdir -p "$REPO/logs"
+    head_cmd="$(printf '%q ' "$REPO/run.sh" "$mode" --slurm "$@")"
+    sbatch_args=(--account "$HPC_ACCOUNT" --partition "$HPC_PARTITION"
+                 --time "${HPC_HEAD_TIME:-2-00:00:00}" --cpus-per-task 1 --mem 4G
+                 --job-name "germline-$mode" --output "$REPO/logs/head-$mode-%j.out")
+    [[ -n "${HPC_QOS:-}" ]] && sbatch_args+=(--qos "$HPC_QOS")
+    log "Submitting head job; follow it with: tail -f logs/head-$mode-<jobid>.out"
+    exec sbatch "${sbatch_args[@]}" --wrap "$head_cmd"
 fi
 
 # ---- 2. find or install conda ------------------------------------------------

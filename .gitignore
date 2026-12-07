@@ -8,6 +8,9 @@ benchmarks/
 # bootstrap environments created by run.sh
 .env/
 
+# your own cluster details (template: hpc.env.example)
+hpc.env
+
 # Python
 __pycache__/
 *.py[cod]

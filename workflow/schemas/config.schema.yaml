@@ -31,6 +31,64 @@ properties:
         minItems: 1
     required: [mode, contigs]
 
+  reference:
+    type: object
+    additionalProperties: false
+    properties:
+      name:
+        type: string
+        pattern: "^[A-Za-z0-9_.-]+$"
+      fasta_url:
+        type: string
+        description: FASTA (plain or gzip) of the analysis set, no ALT contigs.
+    required: [name, fasta_url]
+
+  capture:
+    type: object
+    additionalProperties: false
+    properties:
+      name:
+        type: string
+        pattern: "^[A-Za-z0-9_.-]+$"
+      url:
+        type: string
+      padding:
+        type: integer
+        minimum: 0
+        description: bp added on each side of every target for calling.
+    required: [name, url, padding]
+
+  stratifications:
+    type: object
+    additionalProperties: false
+    properties:
+      version:
+        type: string
+      base_url:
+        type: string
+      index:
+        type: string
+        description: GIAB index TSV (name, relative path), relative to base_url.
+      include:
+        type: array
+        items:
+          type: string
+          pattern: "^[A-Za-z0-9_.-]+$"
+        minItems: 1
+        uniqueItems: true
+    required: [version, base_url, index, include]
+
+  test_reads:
+    type: object
+    additionalProperties: false
+    properties:
+      fraction:
+        type: number
+        exclusiveMinimum: 0
+        maximum: 1
+        description: Fraction of scope read pairs kept for test runs.
+    required: [fraction]
+
   callers:
     type: array
     items:
@@ -51,4 +109,15 @@ properties:
       type: integer
       minimum: 1
 
-required: [run_name, samples, qc_thresholds, scope, callers, containers, threads]
+required:
+  - run_name
+  - samples
+  - qc_thresholds
+  - scope
+  - reference
+  - capture
+  - stratifications
+  - test_reads
+  - callers
+  - containers
+  - threads

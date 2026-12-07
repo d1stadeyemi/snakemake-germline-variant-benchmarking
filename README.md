@@ -1,31 +1,70 @@
 # Reproducible germline variant calling with truth-set benchmarking and sample/run-level QC (GIAB)
 
-A Snakemake pipeline that goes from raw exome reads to germline variant calls (SNVs and small indels), benchmarks the calls against Genome in a Bottle (GIAB) truth sets, and computes sample-level and run-level QC metrics.
+A Snakemake pipeline that goes from raw exome reads to germline variant calls (SNVs and small indels), benchmarks the calls against Genome in a Bottle (GIAB) truth sets, and computes sample-level and run-level QC metrics, the way a clinical assay pipeline is validated.
 
-**Status:** under construction, built stage by stage. Stage 0 (skeleton) is in place.
+**Status:** under construction, built stage by stage. Stages 0 (skeleton) and 1 (reference data, truth sets, regions, input reads) are in place.
 
-## Quick start
+## Reproduce it
 
-The only requirements are Linux, `bash`, `curl`, and Apptainer for the two containerised tools (DeepVariant and hap.py). If conda is not installed, `run.sh` installs Miniforge inside the repository.
+The whole analysis runs from one command. Software is installed automatically (Snakemake into a private environment, each tool into its own per-rule conda environment, DeepVariant and hap.py as Apptainer containers), and all data are downloaded from public sources, so nothing needs to be prepared by hand.
 
-```bash
-git clone https://github.com/d1stadeyemi/snakemake-germline-variant-benchmarking.git
-cd snakemake-germline-variant-benchmarking
+**Requirements:** Linux with `bash` and `curl`, internet access, and Apptainer (or Singularity) for the two containerised tools. Conda is optional: if none is found, `run.sh` installs Miniforge inside the repository. For the full run, a SLURM cluster whose compute nodes can reach the internet.
 
-./run.sh test            # chr20 test run on this machine
-./run.sh full --slurm    # whole exomes on a SLURM cluster (edit profiles/slurm/config.yaml first)
+1. Clone the repository.
+
+   ```
+   git clone https://github.com/d1stadeyemi/snakemake-germline-variant-benchmarking.git
+   cd snakemake-germline-variant-benchmarking
+   ```
+
+2. Enter your cluster details (account, partition, QOS). They go in `hpc.env`, which is git-ignored, so they stay on your machine.
+
+   ```
+   cp hpc.env.example hpc.env
+   nano hpc.env
+   ```
+
+3. Submit.
+
+   ```
+   ./run.sh full --submit
+   ```
+
+   This submits one small SLURM "head" job that runs Snakemake, which in turn submits every pipeline step as its own job. Progress goes to `logs/head-full-<jobid>.out`.
+
+To check the setup first, the test configuration runs the same workflow on chromosome 20 only and finishes in minutes. It can run on any Linux machine without SLURM:
+
+```
+./run.sh test                # on this machine
+./run.sh test --submit       # or on the cluster
 ```
 
-Any extra arguments go to Snakemake, for example `./run.sh test -n` for a dry run.
+Extra arguments pass straight to Snakemake, for example `./run.sh test -n` to list the planned jobs without running them. A stopped run resumes where it left off.
 
 ## Data
 
 | Item | Source | Licence |
 |---|---|---|
-| Exome reads, HG001 to HG004 | Google Brain Genomics dataset (Baid et al. 2020), NovaSeq, IDT xGen capture, 2 x 151 bp, 100x | CC0 |
-| Truth sets | GIAB v4.2.1 small-variant benchmarks, GRCh38 | Public (NIST) |
+| Exome reads, HG001 to HG004 | Google Brain Genomics dataset (Baid et al. 2020): NovaSeq, IDT xGen exome capture, 2 x 151 bp, 100x | CC0 |
+| Test reads (chr20) | The chr20 read pairs of the same samples, extracted from the dataset's aligned GRCh38 BAMs | CC0 |
+| Truth sets | GIAB v4.2.1 small-variant benchmarks, GRCh38, chr1 to 22 | Public (NIST) |
+| Reference | GRCh38 no-ALT analysis set (NCBI) | Public |
+| Capture targets | IDT xGen exome targets on GRCh38, from the DeepVariant exome case study | Public |
+| Stratifications | GIAB genome stratifications v3.6, GRCh38 | Public (NIST) |
 
-More detail, including the reference genome, capture targets and stratifications, will be added in Stage 1.
+Exact URLs are in `config/samples.tsv` and `config/config.yaml`.
+
+**Why the test reads come from BAMs.** Downloading full FASTQs (about 5 GB per sample) only to keep chromosome 20 would make the test run slow. Instead, the pipeline reads just the chr20 part of each sample's indexed BAM over HTTPS and converts the read pairs back to FASTQ. The test run then goes through every step from FASTQ onwards. Pairs whose mate maps to another chromosome are left out, so test coverage is slightly lower than in the full data.
+
+## Regions
+
+The pipeline works in three nested sets of regions, built in Stage 1 (`results/<run>/regions/`):
+
+- **Calling regions:** exome capture targets, padded by 100 bp on each side. Variant callers only look here.
+- **Evaluation regions (per sample):** capture targets that also fall inside GIAB's confident regions for that sample. Precision and recall are counted only here, so a caller is never scored where the assay did not capture reads or where the truth set itself is uncertain.
+- **Stratifications:** GIAB BED files for difficult contexts (low mappability, segmental duplications, tandem repeats and homopolymers, extreme GC) and for coding sequence, used to report accuracy per context.
+
+`regions/summary.tsv` lists the size of each set.
 
 ## Licence
 

@@ -2,6 +2,8 @@
 # Shared setup: config and sample sheet validation, paths, helper functions.
 # No rules live here.
 # =============================================================================
+import os
+
 import pandas as pd
 import yaml
 from snakemake.utils import validate
@@ -14,7 +16,13 @@ RUN = config["run_name"]
 RESULTS = f"results/{RUN}"
 LOGS = f"logs/{RUN}"
 BENCH = f"benchmarks/{RUN}"
-RESOURCES = "resources"  # shared by all runs (references, truth sets)
+
+# Downloaded references are shared by all runs, so they log separately.
+RESOURCES = "resources"
+LOGS_RES = "logs/resources"
+BENCH_RES = "benchmarks/resources"
+
+FETCH = f"{workflow.basedir}/scripts/fetch.sh"  # curl with retries and resume
 
 # ---- sample sheet ------------------------------------------------------------
 samples = (
@@ -36,11 +44,13 @@ for col in ("paternal_id", "maternal_id"):
 
 SAMPLES = samples.index.tolist()
 
+
 wildcard_constraints:
     sample="|".join(SAMPLES),
+    read="1|2",
 
 
-# ---- helpers -----------------------------------------------------------------
+# ---- scope -------------------------------------------------------------------
 def is_test_run():
     """True when the run is restricted to a few contigs (development mode)."""
     return config["scope"]["mode"] == "chr20"
@@ -51,6 +61,64 @@ def scope_contigs():
     return config["scope"]["contigs"]
 
 
+def is_url(path):
+    return path.startswith(("http://", "https://", "ftp://", "file://"))
+
+
+# ---- reference paths ---------------------------------------------------------
+# FULL_REF is the whole GRCh38 analysis set. It is always downloaded, because
+# benchmarking and region building need every contig.
+# ANALYSIS_REF is what reads are aligned to: the full genome for exome runs,
+# or only the scope contigs for test runs (so the aligner index builds fast).
+REF_NAME = config["reference"]["name"]
+FULL_REF = f"{RESOURCES}/reference/{REF_NAME}/genome.fa"
+SUBSET_REF = f"{RESOURCES}/reference/{REF_NAME}_{'_'.join(scope_contigs())}/genome.fa"
+ANALYSIS_REF = SUBSET_REF if is_test_run() else FULL_REF
+
+
+def ref_files(fasta):
+    """A FASTA with its samtools index and sequence dictionary."""
+    return [fasta, f"{fasta}.fai", fasta.removesuffix(".fa") + ".dict"]
+
+
+# ---- other resource paths ----------------------------------------------------
+TARGETS = f"{RESOURCES}/targets/{config['capture']['name']}.bed"
+STRAT_DIR = f"{RESOURCES}/stratifications/{config['stratifications']['version']}"
+STRAT_TSV = f"{STRAT_DIR}/selected.tsv"
+
+
+def truth_files(sample):
+    d = f"{RESOURCES}/truth/{sample}"
+    return [f"{d}/truth.vcf.gz", f"{d}/truth.vcf.gz.tbi", f"{d}/truth.bed"]
+
+
+# ---- reads -------------------------------------------------------------------
+# Test runs use small FASTQs cut from the scope contigs of each sample's
+# aligned BAM. Full runs use the raw FASTQs (downloaded if given as URLs).
+_frac = config["test_reads"]["fraction"]
+TEST_READS_DIR = f"{RESOURCES}/reads/test_{'_'.join(scope_contigs())}_f{_frac}"
+FULL_READS_DIR = f"{RESOURCES}/reads/full"
+
+
+def raw_fastq(sample, read):
+    """Path of the input FASTQ (read 1 or 2) that the pipeline starts from."""
+    if is_test_run():
+        return f"{TEST_READS_DIR}/{sample}_R{read}.fastq.gz"
+    src = samples.loc[sample, f"fastq_{read}"]
+    return f"{FULL_READS_DIR}/{sample}_R{read}.fastq.gz" if is_url(src) else src
+
+
+# ---- family structure --------------------------------------------------------
+def trios():
+    """List of (child, father, mother) tuples where both parents are present."""
+    out = []
+    for s, row in samples.iterrows():
+        if row.paternal_id != "0" and row.maternal_id != "0":
+            out.append((s, row.paternal_id, row.maternal_id))
+    return out
+
+
+# ---- stage targets -----------------------------------------------------------
 def run_info_outputs():
     """Stage 0 targets."""
     return [
@@ -59,10 +127,13 @@ def run_info_outputs():
     ]
 
 
-def trios():
-    """List of (child, father, mother) tuples where both parents are present."""
-    out = []
-    for s, row in samples.iterrows():
-        if row.paternal_id != "0" and row.maternal_id != "0":
-            out.append((s, row.paternal_id, row.maternal_id))
-    return out
+def resources_outputs():
+    """Stage 1 targets: references, truth sets, targets, strata, reads, regions."""
+    out = ref_files(FULL_REF) + ref_files(ANALYSIS_REF)
+    out += [TARGETS, STRAT_TSV]
+    for s in SAMPLES:
+        out += truth_files(s)
+        out += [raw_fastq(s, 1), raw_fastq(s, 2)]
+        out.append(f"{RESULTS}/regions/eval/{s}.bed")
+    out += [f"{RESULTS}/regions/calling.bed", f"{RESULTS}/regions/summary.tsv"]
+    return list(dict.fromkeys(out))  # drop duplicates, keep order

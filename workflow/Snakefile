@@ -20,9 +20,12 @@ if not config:
 
 include: "rules/common.smk"
 include: "rules/run_info.smk"
+include: "rules/download.smk"
+include: "rules/regions.smk"
 
 
 # Each stage appends its final outputs here.
 rule all:
     input:
         run_info_outputs(),
+        resources_outputs(),
