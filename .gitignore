@@ -1,0 +1,24 @@
+# pipeline outputs and downloads
+results/
+resources/
+logs/
+benchmarks/
+.snakemake/
+
+# bootstrap environments created by run.sh
+.env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# containers and editors
+*.sif
+.vscode/
+.idea/
+.DS_Store
+slurm-*.out

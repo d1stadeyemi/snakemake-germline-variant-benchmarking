@@ -1,0 +1,19 @@
+# SLURM profile (Snakemake 9 + snakemake-executor-plugin-slurm 2.x).
+# Set up for UTK ISAAC-NG. On another cluster, edit the three lines marked EDIT.
+executor: slurm
+jobs: 50
+software-deployment-method:
+  - conda
+  - apptainer
+
+default-resources:
+  slurm_account: "act-utk0009"        # EDIT: your SLURM account
+  slurm_partition: "condo-rmccord"     # EDIT: your partition
+  slurm_extra: "'--qos=condo'"         # EDIT: your QOS (or remove the line)
+  runtime: 60                          # minutes; heavy rules set their own
+  mem_mb: 4000
+
+latency-wait: 60          # shared filesystems can be slow to show new files
+rerun-incomplete: true
+printshellcmds: true
+retries: 1                # one automatic retry for transient node failures

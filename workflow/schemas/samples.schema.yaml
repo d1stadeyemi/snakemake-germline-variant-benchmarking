@@ -1,0 +1,53 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+description: One row of config/samples.tsv
+type: object
+properties:
+  sample_id:
+    type: string
+    pattern: "^[A-Za-z0-9_-]+$"
+  giab_id:
+    type: string
+    description: Coriell / NIST identifier, for the README and reports.
+  sex:
+    type: string
+    enum: [male, female]
+    description: Expected sex; the QC module checks inferred sex against this.
+  family_id:
+    type: string
+  role:
+    type: string
+    enum: [proband, father, mother, unrelated]
+  paternal_id:
+    type: string
+    description: sample_id of the father, or 0 if absent (PED convention).
+  maternal_id:
+    type: string
+    description: sample_id of the mother, or 0 if absent (PED convention).
+  fastq_1:
+    type: string
+    pattern: "^(https?://|/|\\.{0,2}/?[A-Za-z0-9_])"
+  fastq_2:
+    type: string
+    pattern: "^(https?://|/|\\.{0,2}/?[A-Za-z0-9_])"
+  source_bam:
+    type: string
+    description: >
+      Indexed, aligned BAM of the same reads. Used only to cut small chr20
+      FASTQs for the test run, via remote indexed access.
+  truth_vcf:
+    type: string
+  truth_bed:
+    type: string
+required:
+  - sample_id
+  - giab_id
+  - sex
+  - family_id
+  - role
+  - paternal_id
+  - maternal_id
+  - fastq_1
+  - fastq_2
+  - source_bam
+  - truth_vcf
+  - truth_bed

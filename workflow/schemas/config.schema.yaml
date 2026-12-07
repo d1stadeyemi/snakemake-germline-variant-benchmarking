@@ -1,0 +1,54 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+description: Pipeline configuration (config/config.yaml, config/test.yaml)
+type: object
+additionalProperties: false  # catches typos; each stage extends this schema
+
+properties:
+  run_name:
+    type: string
+    pattern: "^[A-Za-z0-9_-]+$"
+    description: Results go to results/<run_name>, so test and full never collide.
+
+  samples:
+    type: string
+    description: Path to the sample sheet (TSV).
+
+  qc_thresholds:
+    type: string
+    description: Path to the QC threshold file (used from Stage 9).
+
+  scope:
+    type: object
+    additionalProperties: false
+    properties:
+      mode:
+        type: string
+        enum: [chr20, exome]
+        description: chr20 = fast development run; exome = whole exome.
+      contigs:
+        type: array
+        items: {type: string}
+        minItems: 1
+    required: [mode, contigs]
+
+  callers:
+    type: array
+    items:
+      type: string
+      enum: [gatk, deepvariant, bcftools]
+    minItems: 1
+    uniqueItems: true
+
+  containers:
+    type: object
+    additionalProperties:
+      type: string
+      pattern: "^(docker|oras|library|shub)://"
+
+  threads:
+    type: object
+    additionalProperties:
+      type: integer
+      minimum: 1
+
+required: [run_name, samples, qc_thresholds, scope, callers, containers, threads]

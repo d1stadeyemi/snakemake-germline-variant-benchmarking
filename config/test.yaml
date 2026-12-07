@@ -1,0 +1,22 @@
+# Test run: chr20 only, small, runs in minutes. Use with ./run.sh test
+# chr20 is also the chromosome DeepVariant holds out from training, which
+# keeps the caller comparison fair.
+run_name: test
+
+samples: config/samples.tsv
+qc_thresholds: config/qc_thresholds.yaml
+
+scope:
+  mode: chr20
+  contigs: [chr20]
+
+callers: [gatk, deepvariant]
+
+containers:
+  deepvariant: docker://google/deepvariant:1.10.0
+  happy: docker://jmcdani20/hap.py:v0.3.12
+
+threads:
+  default: 1
+  align: 4
+  call: 2

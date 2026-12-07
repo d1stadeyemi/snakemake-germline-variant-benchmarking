@@ -1,0 +1,4 @@
+# Sample- and run-level QC thresholds. Filled in at Stage 9 (sample QC) and
+# Stage 10 (run QC). Each metric will get pass/warn limits and a direction.
+sample: {}
+run: {}

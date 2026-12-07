@@ -1,0 +1,14 @@
+# Driver environment: Snakemake itself plus what the Snakefile imports.
+# Tool environments (bwa, gatk, ...) live in workflow/envs/ and are built by
+# Snakemake per rule. run.sh creates this env in ./.env/snakemake.
+name: germline-benchmark-snakemake
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - snakemake=9.19.0
+  - snakemake-executor-plugin-slurm=2.7.1
+  - pandas>=2.2,<3
+  - pyyaml>=6
+  - jsonschema>=4

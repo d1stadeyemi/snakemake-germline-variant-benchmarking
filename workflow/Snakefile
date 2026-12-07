@@ -1,0 +1,28 @@
+# =============================================================================
+# Germline variant calling, benchmarking and QC pipeline (GIAB HG001-HG004)
+#
+# Run through ./run.sh (recommended), or directly:
+#   snakemake --cores 4 --configfile config/test.yaml --sdm conda apptainer
+#   snakemake --profile profiles/slurm --configfile config/config.yaml
+# =============================================================================
+from snakemake.utils import min_version
+
+min_version("9.0")
+
+# No default configfile on purpose: test and full configs must never be merged
+# by accident, so one of them has to be given with --configfile.
+if not config:
+    raise WorkflowError(
+        "No config loaded. Use ./run.sh test|full, or pass "
+        "--configfile config/test.yaml (or config/config.yaml)."
+    )
+
+
+include: "rules/common.smk"
+include: "rules/run_info.smk"
+
+
+# Each stage appends its final outputs here.
+rule all:
+    input:
+        run_info_outputs(),
