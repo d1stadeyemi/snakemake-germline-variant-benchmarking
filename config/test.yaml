@@ -27,16 +27,17 @@ stratifications:
   version: v3.6
   base_url: https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/genome-stratifications/v3.6/GRCh38@all
   index: GRCh38-all-stratifications.tsv
-  # Names must match the GIAB index; a wrong name stops the run and lists
-  # the valid ones.
+  # Names as listed in GIAB's index TSV (no GRCh38_ prefix). A wrong name
+  # stops the run and the log lists the valid ones.
   include:
-    - GRCh38_notinalldifficultregions        # "easy" regions
-    - GRCh38_alldifficultregions
-    - GRCh38_lowmappabilityall
-    - GRCh38_segdups
-    - GRCh38_AllTandemRepeatsandHomopolymers_slop5
-    - GRCh38_gclt25orgt65_slop50
-    - GRCh38_refseq_cds
+    - notinalldifficultregions                    # "easy" regions
+    - alldifficultregions
+    - lowmappabilityall
+    - segdups
+    - AllTandemRepeatsandHomopolymers_slop5
+    - AllHomopolymers_ge7bp_imperfectge11bp_slop5 # where indel errors concentrate
+    - gclt25orgt65_slop50                         # extreme GC
+    - refseq_cds                                  # coding sequence
 
 test_reads:
   fraction: 1.0   # used only when scope.mode is chr20

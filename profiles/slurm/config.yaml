@@ -1,6 +1,7 @@
 # SLURM profile (Snakemake 9 + snakemake-executor-plugin-slurm 2.x).
-# No cluster details live here: account, partition and QOS come from your
+# No cluster details live here: account and partition come from your
 # git-ignored hpc.env, which run.sh loads into these environment variables.
+# QOS is passed by run.sh as --slurm-qos (the plugin forbids it in slurm_extra).
 executor: slurm
 jobs: 50
 software-deployment-method:
@@ -10,7 +11,6 @@ software-deployment-method:
 default-resources:
   slurm_account: "'$HPC_ACCOUNT'"
   slurm_partition: "'$HPC_PARTITION'"
-  slurm_extra: "'$HPC_SLURM_EXTRA'"   # built by run.sh, e.g. --qos=...
   runtime: 60                          # minutes; heavy rules set their own
   mem_mb: 4000
 

@@ -69,8 +69,9 @@ if $use_slurm; then
             log "Please set $var in hpc.env"; exit 1
         fi
     done
-    # Extra sbatch flags passed to every job by profiles/slurm.
-    export HPC_SLURM_EXTRA="${HPC_QOS:+--qos=$HPC_QOS}"
+    # QOS goes through the plugin's own option, not slurm_extra.
+    slurm_opts=()
+    [[ -n "${HPC_QOS:-}" ]] && slurm_opts+=(--slurm-qos "$HPC_QOS")
 fi
 
 # --submit: hand the whole run to a small SLURM "head" job and return at once.
@@ -145,7 +146,7 @@ fi
 if $use_slurm; then
     log "Running $mode on SLURM (profile: profiles/slurm)"
     exec snakemake --profile profiles/slurm --configfile "$configfile" \
-        --software-deployment-method "${sdm[@]}" "$@"
+        --software-deployment-method "${sdm[@]}" "${slurm_opts[@]}" "$@"
 else
     log "Running $mode locally with ${CORES:-4} cores"
     exec snakemake --cores "${CORES:-4}" --configfile "$configfile" \
