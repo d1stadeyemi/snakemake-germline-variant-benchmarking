@@ -89,6 +89,10 @@ properties:
         description: Fraction of scope read pairs kept for test runs.
     required: [fraction]
 
+  aligner:
+    type: string
+    enum: [bwa-mem2, bwa]
+
   callers:
     type: array
     items:
@@ -108,6 +112,7 @@ properties:
     additionalProperties:
       type: integer
       minimum: 1
+    required: [default, fastp, align, call]
 
 required:
   - run_name
@@ -118,6 +123,7 @@ required:
   - capture
   - stratifications
   - test_reads
+  - aligner
   - callers
   - containers
   - threads

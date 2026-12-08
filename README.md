@@ -2,7 +2,7 @@
 
 A Snakemake pipeline that goes from raw exome reads to germline variant calls (SNVs and small indels), benchmarks the calls against Genome in a Bottle (GIAB) truth sets, and computes sample-level and run-level QC metrics, the way a clinical assay pipeline is validated.
 
-**Status:** under construction, built stage by stage. Stages 0 (skeleton) and 1 (reference data, truth sets, regions, input reads) are in place.
+**Status:** under construction, built stage by stage. Stages 0 to 5 (setup, reference data, read QC, alignment, duplicate marking, alignment QC) are in place.
 
 ## Reproduce it
 
@@ -65,6 +65,18 @@ The pipeline works in three nested sets of regions, built in Stage 1 (`results/<
 - **Stratifications:** GIAB BED files for difficult contexts (low mappability, segmental duplications, tandem repeats and homopolymers, extreme GC) and for coding sequence, used to report accuracy per context.
 
 `regions/summary.tsv` lists the size of each set.
+
+## Pipeline steps so far
+
+| Stage | Step | Tool | Main outputs |
+|---|---|---|---|
+| 1 | Reference, truth sets, targets, stratifications, input reads | curl, samtools, bedtools | `resources/`, `results/<run>/regions/` |
+| 2 | Read QC and light trimming (adapters, Q20 ends, reads under 50 bp) | fastp 1.4.0 | `qc/fastp/` |
+| 3 | Alignment and sorting | BWA-MEM2 2.3 (or BWA-MEM 0.7.19), samtools 1.25 | streamed into Stage 4 |
+| 4 | Duplicate marking | Picard 3.5.0 MarkDuplicates | `bam/<sample>.bam` |
+| 5 | Coverage and alignment QC | mosdepth 0.3.14, samtools, Picard CollectHsMetrics | `qc/mosdepth/`, `qc/samtools/`, `qc/picard/` |
+
+**No base quality recalibration (BQSR).** BQSR adjusts the quality score of each base using known variant sites. DeepVariant does not use it, and on recent NovaSeq data it usually changes accuracy very little while adding run time, so the pipeline skips it.
 
 ## Licence
 

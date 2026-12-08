@@ -1,0 +1,7 @@
+# Read QC and adapter/quality trimming.
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - fastp=1.4.0

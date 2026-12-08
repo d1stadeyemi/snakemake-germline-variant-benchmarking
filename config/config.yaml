@@ -44,6 +44,9 @@ stratifications:
 test_reads:
   fraction: 1.0   # used only when scope.mode is chr20
 
+# ---- alignment (Stage 3) -------------------------------------------------------
+aligner: bwa-mem2   # bwa-mem2 | bwa
+
 callers: [gatk, deepvariant]
 
 containers:
@@ -52,5 +55,6 @@ containers:
 
 threads:
   default: 1
+  fastp: 8
   align: 16
   call: 8

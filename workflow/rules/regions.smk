@@ -2,6 +2,7 @@
 # Stage 1b: build the genomic regions every later stage works in.
 #
 #   scope.bed        contigs this run covers (chr20 for test, all for exome)
+#   targets_scope.bed  capture targets in scope, unpadded (coverage QC)
 #   calling.bed      capture targets in scope, padded on each side. Callers
 #                    look here: reads extend past target edges, and variants
 #                    just outside a target are often still well covered.
@@ -33,6 +34,29 @@ rule scope_bed:
             awk -v c="$c" 'BEGIN{{OFS="\\t"; found=0}} $1==c {{print $1, 0, $2; found=1}}
                            END{{if (!found) {{print "contig not in reference: " c | "cat 1>&2"; exit 1}}}}' {input.fai}
         done > {output}
+        ) 2> {log}
+        """
+
+
+rule targets_scope:
+    input:
+        targets=TARGETS,
+        scope=f"{RESULTS}/regions/scope.bed",
+        fai=f"{FULL_REF}.fai",
+    output:
+        TARGETS_SCOPE,
+    log:
+        f"{LOGS}/regions/targets_scope.log",
+    localrule: True
+    conda:
+        "../envs/download.yaml"
+    shell:
+        """
+        (
+        set -euo pipefail
+        bedtools intersect -a {input.targets} -b {input.scope} \\
+          | bedtools sort -faidx {input.fai} | bedtools merge > {output}
+        test -s {output} || {{ echo "ERROR: no targets inside the scope"; exit 1; }}
         ) 2> {log}
         """
 
@@ -95,6 +119,7 @@ rule region_summary:
     input:
         targets=TARGETS,
         scope=f"{RESULTS}/regions/scope.bed",
+        targets_scope=TARGETS_SCOPE,
         calling=f"{RESULTS}/regions/calling.bed",
         truth=[f"{RESOURCES}/truth/{s}/truth.bed" for s in SAMPLES],
         evals=[f"{RESULTS}/regions/eval/{s}.bed" for s in SAMPLES],
@@ -116,6 +141,7 @@ rule region_summary:
         printf "region\\tn_intervals\\tbp\\n"
         size scope {input.scope}
         size capture_targets_all {input.targets}
+        size capture_targets_in_scope {input.targets_scope}
         size calling_padded {input.calling}
         truth=({input.truth}); evals=({input.evals}); names=({params.samples})
         for i in "${{!names[@]}}"; do

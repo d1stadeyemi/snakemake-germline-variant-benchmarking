@@ -1,0 +1,8 @@
+# Duplicate marking and hybrid-capture metrics (Picard), plus samtools for indexing.
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - picard=3.5.0
+  - samtools=1.25

@@ -81,10 +81,29 @@ def ref_files(fasta):
     return [fasta, f"{fasta}.fai", fasta.removesuffix(".fa") + ".dict"]
 
 
+# ---- aligner index -----------------------------------------------------------
+ALIGNER = config["aligner"]
+INDEX_EXT = {
+    "bwa-mem2": [".0123", ".amb", ".ann", ".bwt.2bit.64", ".pac"],
+    "bwa": [".amb", ".ann", ".bwt", ".pac", ".sa"],
+}
+
+
+def aligner_prefix(fasta):
+    """Index prefix for the configured aligner, e.g. .../bwa-mem2/genome.fa"""
+    d, name = os.path.split(fasta)
+    return f"{d}/{ALIGNER}/{name}"
+
+
+def aligner_index(fasta):
+    return [aligner_prefix(fasta) + ext for ext in INDEX_EXT[ALIGNER]]
+
+
 # ---- other resource paths ----------------------------------------------------
 TARGETS = f"{RESOURCES}/targets/{config['capture']['name']}.bed"
 STRAT_DIR = f"{RESOURCES}/stratifications/{config['stratifications']['version']}"
 STRAT_TSV = f"{STRAT_DIR}/selected.tsv"
+TARGETS_SCOPE = f"{RESULTS}/regions/targets_scope.bed"  # unpadded, in scope
 
 
 def truth_files(sample):
@@ -137,3 +156,29 @@ def resources_outputs():
         out.append(f"{RESULTS}/regions/eval/{s}.bed")
     out += [f"{RESULTS}/regions/calling.bed", f"{RESULTS}/regions/summary.tsv"]
     return list(dict.fromkeys(out))  # drop duplicates, keep order
+
+
+def reads_qc_outputs():
+    """Stage 2 targets: fastp reports."""
+    return expand(f"{RESULTS}/qc/fastp/{{s}}.fastp.json", s=SAMPLES)
+
+
+def bam_outputs():
+    """Stages 3-4 targets: analysis-ready, duplicate-marked BAMs."""
+    return expand(f"{RESULTS}/bam/{{s}}.bam{{ext}}", s=SAMPLES, ext=["", ".bai"])
+
+
+def alignment_qc_outputs():
+    """Stage 5 targets: coverage and alignment metrics."""
+    q = f"{RESULTS}/qc"
+    return expand(
+        [
+            f"{q}/mosdepth/{{s}}.mosdepth.summary.txt",
+            f"{q}/mosdepth/{{s}}.thresholds.bed.gz",
+            f"{q}/samtools/{{s}}.flagstat.txt",
+            f"{q}/samtools/{{s}}.stats.txt",
+            f"{q}/picard/{{s}}.dup_metrics.txt",
+            f"{q}/picard/{{s}}.hs_metrics.txt",
+        ],
+        s=SAMPLES,
+    )

@@ -22,6 +22,10 @@ include: "rules/common.smk"
 include: "rules/run_info.smk"
 include: "rules/download.smk"
 include: "rules/regions.smk"
+include: "rules/qc.smk"
+include: "rules/align.smk"
+include: "rules/dedup.smk"
+include: "rules/alignment_qc.smk"
 
 
 # Each stage appends its final outputs here.
@@ -29,3 +33,6 @@ rule all:
     input:
         run_info_outputs(),
         resources_outputs(),
+        reads_qc_outputs(),
+        bam_outputs(),
+        alignment_qc_outputs(),
