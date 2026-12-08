@@ -26,6 +26,8 @@ include: "rules/qc.smk"
 include: "rules/align.smk"
 include: "rules/dedup.smk"
 include: "rules/alignment_qc.smk"
+include: "rules/call_gatk.smk"
+include: "rules/variant_qc.smk"
 
 
 # Each stage appends its final outputs here.
@@ -36,3 +38,4 @@ rule all:
         reads_qc_outputs(),
         bam_outputs(),
         alignment_qc_outputs(),
+        calls_outputs(),

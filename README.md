@@ -2,7 +2,7 @@
 
 A Snakemake pipeline that goes from raw exome reads to germline variant calls (SNVs and small indels), benchmarks the calls against Genome in a Bottle (GIAB) truth sets, and computes sample-level and run-level QC metrics, the way a clinical assay pipeline is validated.
 
-**Status:** under construction, built stage by stage. Stages 0 to 5 (setup, reference data, read QC, alignment, duplicate marking, alignment QC) are in place.
+**Status:** under construction, built stage by stage. Stages 0 to 6 (setup, reference data, read QC, alignment, duplicate marking, alignment QC, GATK variant calling) are in place.
 
 ## Reproduce it
 
@@ -75,6 +75,11 @@ The pipeline works in three nested sets of regions, built in Stage 1 (`results/<
 | 3 | Alignment and sorting | BWA-MEM2 2.3 (or BWA-MEM 0.7.19), samtools 1.25 | streamed into Stage 4 |
 | 4 | Duplicate marking | Picard 3.5.0 MarkDuplicates | `bam/<sample>.bam` |
 | 5 | Coverage and alignment QC | mosdepth 0.3.14, samtools, Picard CollectHsMetrics | `qc/mosdepth/`, `qc/samtools/`, `qc/picard/` |
+| 6 | Variant calling (caller 1), scatter-gather over target chunks, hard filters | GATK 4.6.2.0 HaplotypeCaller, GenotypeGVCFs, VariantFiltration; bcftools 1.25 stats | `calls/gatk/<sample>.vcf.gz`, `qc/bcftools/` |
+
+**Scatter-gather.** The padded target regions are split into chunks of similar total length (whole intervals only, so no variant can sit on a chunk boundary). Each sample is called chunk by chunk as separate jobs, and the chunks are joined in reference order. The number of chunks is `gatk: scatter_count` in the config, or `--set-scatter calling=N` on the command line.
+
+**Filtering.** GATK's machine-learning filter (VQSR) needs dozens of exomes, so with four samples the pipeline applies GATK's recommended hard filters instead, with separate thresholds for SNVs and indels (listed in the config). Calls that fail are kept and labelled in the FILTER column; benchmarking uses PASS calls only.
 
 **No base quality recalibration (BQSR).** BQSR adjusts the quality score of each base using known variant sites. DeepVariant does not use it, and on recent NovaSeq data it usually changes accuracy very little while adding run time, so the pipeline skips it.
 

@@ -47,6 +47,28 @@ aligner: bwa-mem2   # bwa-mem2 | bwa
 
 callers: [gatk, deepvariant]
 
+# ---- GATK HaplotypeCaller (Stage 6) ----------------------------------------------
+gatk:
+  # Calling regions are split into this many chunks, one job each.
+  # Override without editing: --set-scatter calling=N
+  scatter_count: 4
+  # GATK's recommended hard filters for germline short variants. A call
+  # matching any expression is marked (not removed); benchmarking uses PASS.
+  hard_filters:
+    snp:
+      QD: "QD < 2.0"
+      QUAL: "QUAL < 30.0"
+      SOR: "SOR > 3.0"
+      FS: "FS > 60.0"
+      MQ: "MQ < 40.0"
+      MQRankSum: "MQRankSum < -12.5"
+      ReadPosRankSum: "ReadPosRankSum < -8.0"
+    indel:
+      QD: "QD < 2.0"
+      QUAL: "QUAL < 30.0"
+      FS: "FS > 200.0"
+      ReadPosRankSum: "ReadPosRankSum < -20.0"
+
 containers:
   deepvariant: docker://google/deepvariant:1.10.0
   happy: docker://jmcdani20/hap.py:v0.3.12

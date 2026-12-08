@@ -1,0 +1,7 @@
+# GATK (HaplotypeCaller, GenotypeGVCFs, VariantFiltration). Pulls its own Java 17.
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - gatk4=4.6.2.0

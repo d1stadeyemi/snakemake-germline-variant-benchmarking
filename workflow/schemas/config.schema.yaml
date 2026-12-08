@@ -101,6 +101,22 @@ properties:
     minItems: 1
     uniqueItems: true
 
+  gatk:
+    type: object
+    additionalProperties: false
+    properties:
+      scatter_count:
+        type: integer
+        minimum: 1
+      hard_filters:
+        type: object
+        additionalProperties: false
+        properties:
+          snp: {type: object, additionalProperties: {type: string}}
+          indel: {type: object, additionalProperties: {type: string}}
+        required: [snp, indel]
+    required: [scatter_count, hard_filters]
+
   containers:
     type: object
     additionalProperties:
@@ -124,6 +140,7 @@ required:
   - stratifications
   - test_reads
   - aligner
+  - gatk
   - callers
   - containers
   - threads

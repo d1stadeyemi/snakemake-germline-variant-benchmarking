@@ -3,6 +3,7 @@
 # No rules live here.
 # =============================================================================
 import os
+import shlex
 
 import pandas as pd
 import yaml
@@ -48,6 +49,12 @@ SAMPLES = samples.index.tolist()
 wildcard_constraints:
     sample="|".join(SAMPLES),
     read="1|2",
+    caller="gatk|deepvariant|bcftools",
+
+
+# Variant calling is scattered over chunks of the calling regions.
+scattergather:
+    calling=config["gatk"]["scatter_count"],
 
 
 # ---- scope -------------------------------------------------------------------
@@ -127,6 +134,27 @@ def raw_fastq(sample, read):
     return f"{FULL_READS_DIR}/{sample}_R{read}.fastq.gz" if is_url(src) else src
 
 
+# ---- variant calling ---------------------------------------------------------
+IMPLEMENTED_CALLERS = ["gatk"]  # grows as stages add callers
+CALLERS = [c for c in config["callers"] if c in IMPLEMENTED_CALLERS]
+
+
+def gatk_filter_args():
+    """VariantFiltration arguments built from config["gatk"]["hard_filters"].
+
+    Each threshold applies only to its variant type (vc.isSNP / vc.isIndel), so
+    one pass filters both. Filter names look like SNP_QD or INDEL_FS.
+    """
+    args = []
+    for vtype, test in (("snp", "vc.isSNP()"), ("indel", "vc.isIndel()")):
+        for name, expr in config["gatk"]["hard_filters"][vtype].items():
+            args += [
+                "--filter-name", f"{vtype.upper()}_{name}",
+                "--filter-expression", f"{test} && {expr}",
+            ]
+    return " ".join(shlex.quote(a) for a in args)
+
+
 # ---- family structure --------------------------------------------------------
 def trios():
     """List of (child, father, mother) tuples where both parents are present."""
@@ -180,5 +208,17 @@ def alignment_qc_outputs():
             f"{q}/picard/{{s}}.dup_metrics.txt",
             f"{q}/picard/{{s}}.hs_metrics.txt",
         ],
+        s=SAMPLES,
+    )
+
+
+def calls_outputs():
+    """Stage 6+ targets: filtered VCFs and their bcftools stats, per caller."""
+    return expand(
+        [
+            f"{RESULTS}/calls/{{c}}/{{s}}.vcf.gz",
+            f"{RESULTS}/qc/bcftools/{{s}}.{{c}}.stats.txt",
+        ],
+        c=CALLERS,
         s=SAMPLES,
     )
