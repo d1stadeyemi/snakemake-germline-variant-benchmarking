@@ -1,0 +1,42 @@
+{
+ "summary": {
+  "fastp_version": "1.4.0",
+  "sequencing": "paired end (151 cycles + 151 cycles)",
+  "before_filtering": {
+   "total_reads": 1800566,
+   "total_bases": 271885466,
+   "q20_bases": 265914436,
+   "q30_bases": 255955564,
+   "q20_rate": 0.978038,
+   "q30_rate": 0.94141,
+   "read1_mean_length": 151,
+   "read2_mean_length": 151,
+   "gc_content": 0.557714
+  },
+  "after_filtering": {
+   "total_reads": 1786954,
+   "total_bases": 268747087,
+   "q20_bases": 263609665,
+   "q30_bases": 253981316,
+   "q20_rate": 0.980884,
+   "q30_rate": 0.945057,
+   "read1_mean_length": 150,
+   "read2_mean_length": 150,
+   "gc_content": 0.557466
+  }
+ },
+ "filtering_result": {
+  "passed_filter_reads": 1786954,
+  "low_quality_reads": 12716,
+  "too_many_N_reads": 328,
+  "adapter_dimer_reads": 0,
+  "too_short_reads": 568,
+  "too_long_reads": 0
+ },
+ "adapter_cutting": {
+  "adapter_trimmed_reads": 54643,
+  "adapter_trimmed_bases": 955194,
+  "read1_adapter_sequence": "AGATCGGAAGAGCACACGTCTGAACTCCAGTCA",
+  "read2_adapter_sequence": "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT"
+ }
+}

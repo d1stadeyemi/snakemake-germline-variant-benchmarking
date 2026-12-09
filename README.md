@@ -2,7 +2,7 @@
 
 A Snakemake pipeline that goes from raw exome reads to germline variant calls (SNVs and small indels), benchmarks the calls against Genome in a Bottle (GIAB) truth sets, and computes sample-level and run-level QC metrics, the way a clinical assay pipeline is validated.
 
-**Status:** under construction, built stage by stage. Stages 0 to 8 (setup, reference data, read QC, alignment, duplicate marking, alignment QC, variant calling with GATK and DeepVariant, benchmarking against GIAB) are in place.
+**Status:** under construction, built stage by stage. Stages 0 to 9 (setup, reference data, read QC, alignment, duplicate marking, alignment QC, variant calling with GATK and DeepVariant, benchmarking against GIAB, sample-level QC) are in place.
 
 ## Reproduce it
 
@@ -78,6 +78,7 @@ The pipeline works in three nested sets of regions, built in Stage 1 (`results/<
 | 6 | Variant calling (caller 1), scatter-gather over target chunks, hard filters | GATK 4.6.2.0 HaplotypeCaller, GenotypeGVCFs, VariantFiltration; bcftools 1.25 stats | `calls/gatk/<sample>.vcf.gz`, `qc/bcftools/` |
 | 7 | Variant calling (caller 2), deep-learning caller, WES model | DeepVariant 1.10.0 (Apptainer) | `calls/deepvariant/<sample>.vcf.gz` |
 | 8 | Benchmarking against GIAB v4.2.1, overall and per stratum | hap.py 0.3.12 with the vcfeval engine (Apptainer); RTG Tools 3.13 | `benchmark/benchmark_summary.tsv`, `benchmark/benchmark_strata.tsv` |
+| 9 | Sample-level QC with PASS/WARN/FAIL flags | `germlineqc` (this repository, `src/germlineqc`) | `qc/sample_qc.tsv`, `qc/sample_qc_long.tsv` |
 
 **Scatter-gather.** The padded target regions are split into chunks of similar total length (whole intervals only, so no variant can sit on a chunk boundary). Each sample is called chunk by chunk as separate jobs, and the chunks are joined in reference order. The number of chunks is `gatk: scatter_count` in the config, or `--set-scatter calling=N` on the command line.
 
@@ -88,6 +89,29 @@ The pipeline works in three nested sets of regions, built in Stage 1 (`results/<
 **Benchmarking.** hap.py, the GA4GH reference tool for comparing small-variant calls (Krusche et al. 2019), compares each caller's PASS calls with the GIAB truth set inside the evaluation regions. Its vcfeval engine matches variants as haplotypes, so the same variant written two different ways (for example an indel placed at different positions within a repeat) still counts as a match. A call counts as a true positive only with the correct genotype. The pipeline reports recall (the share of true variants found), precision (the share of calls that are real) and F1 (their harmonic mean), for SNVs and indels separately, overall and within each GIAB stratum. An extra stratum covers chromosomes 20 to 22, which DeepVariant never saw in training, and a `dv_training` column marks every DeepVariant result as `held_out` or `partly_seen`.
 
 **No base quality recalibration (BQSR).** BQSR adjusts the quality score of each base using known variant sites. DeepVariant does not use it, and on recent NovaSeq data it usually changes accuracy very little while adding run time, so the pipeline skips it.
+
+## Sample-level QC: the `germlineqc` package
+
+QC logic lives in a small, installable Python package in `src/germlineqc`, not inside the Snakemake rules. The rules only call its command-line interface.
+
+| Class | Role |
+|---|---|
+| `Parser` (abstract base class) | Common interface for reading one tool's output; one subclass each for fastp, samtools stats, Picard MarkDuplicates, Picard CollectHsMetrics, mosdepth and bcftools stats |
+| `Metric` | One measurement: name, value, unit, category, source tool and QC status |
+| `Threshold` | A PASS/WARN/FAIL rule (minimum, maximum or allowed range) loaded from `config/qc_thresholds.yaml` |
+| `QCStatus` | PASS, WARN, FAIL or NA (not evaluated); a sample's overall status is its worst metric |
+| `SexCheck` | Infers sex from chrX and chrY depth relative to the autosomes and flags a mismatch with the sample sheet (likely sample swap) |
+| `SampleQC` | Gathers one sample's metrics from all parsers, applies the thresholds and exports the results |
+
+Metrics cover reads (% Q30 bases, % reads kept after trimming), alignment (% mapped, % properly paired, % duplicates, median insert size), coverage on the capture targets (mean and median depth, % target bases at 20x and 30x or more, on/near-target rate, fold-80 penalty, % targets with no coverage), variants from the primary caller (SNV and indel counts, Ti/Tv, het/hom-alt ratio) and the sex check. The thresholds are reasonable defaults for a 100x exome, documented in the file, not limits from a validated clinical assay.
+
+The package can also be used on its own:
+
+```
+pip install -e ".[test]"
+germlineqc sample --help
+pytest                      # 44 unit tests on real HG002 outputs in tests/data
+```
 
 ## Licence
 

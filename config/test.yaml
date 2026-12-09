@@ -76,6 +76,12 @@ benchmark:
   deepvariant_holdout_samples: [HG003]
   deepvariant_holdout_contigs: [chr20, chr21, chr22]
 
+# ---- sample QC (Stage 9) -------------------------------------------------------
+qc:
+  # Variant metrics (counts, Ti/Tv, het/hom) come from this caller's PASS calls,
+  # as a production pipeline would run QC on its production caller.
+  primary_caller: deepvariant
+
 containers:
   deepvariant: docker://google/deepvariant:1.10.0
   happy: docker://jmcdani20/hap.py:v0.3.12

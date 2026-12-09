@@ -1,0 +1,157 @@
+# This file was produced by bcftools stats (1.25+htslib-1.25) and can be plotted using plot-vcfstats.
+# The command line was:	bcftools stats  -f PASS results/test/calls/deepvariant/HG002.vcf.gz
+#
+# Definition of sets:
+# ID	[2]id	[3]tab-separated file names
+ID	0	results/test/calls/deepvariant/HG002.vcf.gz
+# SN, Summary numbers:
+#   number of records   .. number of data rows in the VCF
+#   number of no-ALTs   .. reference-only sites, ALT is either "." or identical to REF
+#   number of SNPs      .. number of rows with a SNP
+#   number of MNPs      .. number of rows with a MNP, such as CC>TT
+#   number of indels    .. number of rows with an indel
+#   number of others    .. number of rows with other type, for example a symbolic allele or
+#                          a complex substitution, such as ACT>TCGA
+#   number of multiallelic sites     .. number of rows with multiple alternate alleles
+#   number of multiallelic SNP sites .. number of rows with multiple alternate alleles, all SNPs
+# 
+#   Note that rows containing multiple types will be counted multiple times, in each
+#   counter. For example, a row with a SNP and an indel increments both the SNP and
+#   the indel counter.
+# 
+# SN	[2]id	[3]key	[4]value
+SN	0	number of samples:	1
+SN	0	number of records:	1932
+SN	0	number of no-ALTs:	0
+SN	0	number of SNPs:	1693
+SN	0	number of MNPs:	0
+SN	0	number of indels:	239
+SN	0	number of others:	0
+SN	0	number of multiallelic sites:	10
+SN	0	number of multiallelic SNP sites:	2
+# TSTV, transitions/transversions
+#   - transitions, see https://en.wikipedia.org/wiki/Transition_(genetics)
+#   - transversions, see https://en.wikipedia.org/wiki/Transversion
+# TSTV	[2]id	[3]ts	[4]tv	[5]ts/tv	[6]ts (1st ALT)	[7]tv (1st ALT)	[8]ts/tv (1st ALT)
+TSTV	0	1232	463	2.66	1232	461	2.67
+# SiS, Singleton stats:
+#   - allele count, i.e. the number of singleton genotypes (AC=1)
+#   - number of transitions, see above
+#   - number of transversions, see above
+#   - repeat-consistent, inconsistent and n/a: experimental and useless stats [DEPRECATED]
+# SiS	[2]id	[3]allele count	[4]number of SNPs	[5]number of transitions	[6]number of transversions	[7]number of indels	[8]repeat-consistent	[9]repeat-inconsistent	[10]not applicable
+SiS	0	1	1695	1232	463	247	0	0	247
+# AF, Stats by non-reference allele frequency:
+# AF	[2]id	[3]allele frequency	[4]number of SNPs	[5]number of transitions	[6]number of transversions	[7]number of indels	[8]repeat-consistent	[9]repeat-inconsistent	[10]not applicable
+AF	0	0.000000	1695	1232	463	247	0	0	247
+# QUAL, Stats by quality
+# QUAL	[2]id	[3]Quality	[4]number of SNPs	[5]number of transitions (1st ALT)	[6]number of transversions (1st ALT)	[7]number of indels
+QUAL	0	5.5	0	0	0	1
+QUAL	0	6.0	0	0	0	1
+QUAL	0	6.4	1	0	1	0
+QUAL	0	7.5	1	0	1	0
+QUAL	0	8.1	1	0	1	0
+QUAL	0	11.1	0	0	0	1
+QUAL	0	11.2	1	1	0	0
+QUAL	0	13.6	0	0	0	1
+QUAL	0	13.7	1	1	0	0
+QUAL	0	15.0	1	0	1	0
+QUAL	0	15.7	0	0	0	2
+QUAL	0	16.4	1	1	0	0
+QUAL	0	16.8	0	0	0	1
+QUAL	0	17.6	0	0	0	1
+QUAL	0	18.8	0	0	0	2
+QUAL	0	20.4	0	0	0	1
+QUAL	0	20.6	0	0	0	1
+QUAL	0	21.1	0	0	0	1
+QUAL	0	22.4	0	0	0	1
+QUAL	0	22.9	0	0	0	2
+QUAL	0	23.0	1	1	0	1
+QUAL	0	23.6	0	0	0	2
+QUAL	0	23.8	1	0	1	0
+QUAL	0	23.9	0	0	0	1
+QUAL	0	24.0	2	0	2	1
+QUAL	0	24.1	2	2	0	2
+QUAL	0	24.2	3	0	3	2
+QUAL	0	24.3	7	6	1	4
+QUAL	0	24.4	18	11	7	9
+QUAL	0	24.5	72	46	26	16
+QUAL	0	24.6	201	152	49	27
+QUAL	0	24.7	410	292	118	47
+QUAL	0	24.8	499	380	119	46
+QUAL	0	24.9	322	242	80	24
+QUAL	0	25.0	106	70	36	14
+QUAL	0	25.1	29	18	11	9
+QUAL	0	25.2	4	3	1	5
+QUAL	0	25.3	2	2	0	3
+QUAL	0	25.4	3	3	0	4
+QUAL	0	25.5	2	0	2	1
+QUAL	0	25.8	0	0	0	1
+QUAL	0	25.9	0	0	0	1
+QUAL	0	26.0	2	1	1	0
+QUAL	0	26.1	0	0	0	1
+QUAL	0	26.6	0	0	0	1
+QUAL	0	26.7	0	0	0	1
+# IDD, InDel distribution:
+# IDD	[2]id	[3]length (deletions negative)	[4]number of sites	[5]number of genotypes	[6]mean VAF
+IDD	0	-27	1	0	.
+IDD	0	-23	2	0	.
+IDD	0	-22	1	0	.
+IDD	0	-18	1	0	.
+IDD	0	-17	1	0	.
+IDD	0	-16	1	0	.
+IDD	0	-15	1	0	.
+IDD	0	-14	1	0	.
+IDD	0	-12	1	0	.
+IDD	0	-11	1	0	.
+IDD	0	-10	1	0	.
+IDD	0	-8	2	0	.
+IDD	0	-6	9	0	.
+IDD	0	-5	1	0	.
+IDD	0	-4	7	0	.
+IDD	0	-3	11	0	.
+IDD	0	-2	24	0	.
+IDD	0	-1	58	0	.
+IDD	0	1	63	0	.
+IDD	0	2	16	0	.
+IDD	0	3	6	0	.
+IDD	0	4	3	0	.
+IDD	0	5	7	0	.
+IDD	0	6	6	0	.
+IDD	0	7	4	0	.
+IDD	0	8	3	0	.
+IDD	0	9	3	0	.
+IDD	0	12	1	0	.
+IDD	0	14	1	0	.
+IDD	0	15	2	0	.
+IDD	0	17	1	0	.
+IDD	0	18	1	0	.
+IDD	0	21	2	0	.
+IDD	0	29	2	0	.
+IDD	0	51	1	0	.
+IDD	0	60	1	0	.
+# ST, Substitution types:
+# ST	[2]id	[3]type	[4]count
+ST	0	A>C	53
+ST	0	A>G	287
+ST	0	A>T	22
+ST	0	C>A	59
+ST	0	C>G	88
+ST	0	C>T	329
+ST	0	G>A	315
+ST	0	G>C	97
+ST	0	G>T	53
+ST	0	T>A	31
+ST	0	T>C	301
+ST	0	T>G	60
+# DP, depth:
+#   - set id, see above
+#   - the depth bin, corresponds to the depth (unless --depth was given)
+#   - number of genotypes with this depth (zero unless -s/-S was given)
+#   - fraction of genotypes with this depth (zero unless -s/-S was given)
+#   - number of sites with this depth
+#   - fraction of sites with this depth
+# DP, Depth distribution
+# DP	[2]id	[3]bin	[4]number of genotypes	[5]fraction of genotypes (%)	[6]number of sites	[7]fraction of sites (%)
+# PSC line added for tests: real file was made without -s -
+PSC	0	HG002	0	650	1272	1693	239	0	20.0	0	0	0

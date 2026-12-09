@@ -1,4 +1,37 @@
-# Sample- and run-level QC thresholds. Filled in at Stage 9 (sample QC) and
-# Stage 10 (run QC). Each metric will get pass/warn limits and a direction.
-sample: {}
+# QC thresholds for a ~100x hybrid-capture exome (IDT xGen, Illumina 2x151).
+#
+# Each metric: direction (min = higher is better, max = lower is better,
+# range = must lie inside [low, high]) with a warn limit and a fail limit.
+# A value exactly on a limit passes it. Metrics not listed here are reported
+# as informational (status NA).
+#
+# These are reasonable defaults chosen for this dataset and common exome
+# practice, not limits from a validated clinical assay.
+
+sample:
+  # ---- reads (fastp) ----
+  pct_q30:              {direction: min, warn: 85.0, fail: 75.0}   # % bases >= Q30
+  pct_reads_kept:       {direction: min, warn: 95.0, fail: 90.0}   # % reads surviving trimming
+
+  # ---- alignment (samtools stats, Picard) ----
+  pct_mapped:           {direction: min, warn: 98.0, fail: 95.0}
+  pct_properly_paired:  {direction: min, warn: 95.0, fail: 90.0}
+  pct_duplicates:       {direction: max, warn: 20.0, fail: 30.0}
+  median_insert_size:   {direction: range, warn: [180, 400], fail: [120, 500]}
+
+  # ---- coverage on capture targets (mosdepth, Picard HsMetrics) ----
+  mean_target_depth:    {direction: min, warn: 80.0, fail: 50.0}
+  pct_target_20x:       {direction: min, warn: 95.0, fail: 90.0}
+  pct_target_30x:       {direction: min, warn: 90.0, fail: 80.0}
+  pct_on_near_target:   {direction: min, warn: 80.0, fail: 70.0}   # Picard PCT_SELECTED_BASES
+  fold80_penalty:       {direction: max, warn: 2.0, fail: 3.0}     # 1.0 = perfectly even
+  pct_zero_cvg_targets: {direction: max, warn: 1.0, fail: 3.0}
+
+  # ---- variants (bcftools stats on the primary caller's PASS calls) ----
+  # Calling regions include 100 bp flanks around targets, which lowers Ti/Tv
+  # a little below the ~2.8-3.0 typical of coding sequence alone.
+  ti_tv:                {direction: range, warn: [2.5, 3.3], fail: [2.0, 3.6]}
+  het_hom_ratio:        {direction: range, warn: [1.2, 2.5], fail: [1.0, 3.0]}
+
+# Run-level rules (Stage 10).
 run: {}

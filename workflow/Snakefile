@@ -30,6 +30,7 @@ include: "rules/call_gatk.smk"
 include: "rules/call_deepvariant.smk"
 include: "rules/variant_qc.smk"
 include: "rules/benchmark.smk"
+include: "rules/sample_qc.smk"
 
 
 # Each stage appends its final outputs here.
@@ -42,3 +43,4 @@ rule all:
         alignment_qc_outputs(),
         calls_outputs(),
         benchmark_outputs(),
+        sample_qc_outputs(),

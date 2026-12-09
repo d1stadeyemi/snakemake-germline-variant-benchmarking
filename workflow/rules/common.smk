@@ -2,6 +2,7 @@
 # Shared setup: config and sample sheet validation, paths, helper functions.
 # No rules live here.
 # =============================================================================
+import glob
 import os
 import shlex
 
@@ -159,6 +160,13 @@ def gatk_filter_args():
     return " ".join(shlex.quote(a) for a in args)
 
 
+# ---- QC package (Stage 9) ----------------------------------------------------
+QC_CALLER = config["qc"]["primary_caller"]
+if QC_CALLER not in CALLERS:
+    raise WorkflowError(f"qc.primary_caller '{QC_CALLER}' is not among the callers run: {CALLERS}")
+QC_PACKAGE_SRC = sorted(glob.glob("src/germlineqc/*.py"))
+
+
 # ---- family structure --------------------------------------------------------
 def trios():
     """List of (child, father, mother) tuples where both parents are present."""
@@ -234,3 +242,8 @@ def benchmark_outputs():
         f"{RESULTS}/benchmark/benchmark_summary.tsv",
         f"{RESULTS}/benchmark/benchmark_strata.tsv",
     ]
+
+
+def sample_qc_outputs():
+    """Stage 9 targets: per-sample QC table with PASS/WARN/FAIL flags."""
+    return [f"{RESULTS}/qc/sample_qc.tsv", f"{RESULTS}/qc/sample_qc_long.tsv"]

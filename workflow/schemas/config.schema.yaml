@@ -125,6 +125,15 @@ properties:
       deepvariant_holdout_contigs: {type: array, items: {type: string}, minItems: 1}
     required: [deepvariant_holdout_samples, deepvariant_holdout_contigs]
 
+  qc:
+    type: object
+    additionalProperties: false
+    properties:
+      primary_caller:
+        type: string
+        enum: [gatk, deepvariant, bcftools]
+    required: [primary_caller]
+
   containers:
     type: object
     additionalProperties:
@@ -150,6 +159,7 @@ required:
   - aligner
   - gatk
   - benchmark
+  - qc
   - callers
   - containers
   - threads
