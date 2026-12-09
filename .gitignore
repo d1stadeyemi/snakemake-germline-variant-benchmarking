@@ -25,3 +25,8 @@ dist/
 .idea/
 .DS_Store
 slurm-*.out
+
+# files tools write to $HOME inside containers (Snakemake sets HOME to the repo)
+.keras/
+.parallel/
+.cache/
