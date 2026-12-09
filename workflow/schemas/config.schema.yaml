@@ -128,7 +128,7 @@ properties:
     additionalProperties:
       type: integer
       minimum: 1
-    required: [default, fastp, align, call]
+    required: [default, fastp, align, call, deepvariant]
 
 required:
   - run_name

@@ -135,7 +135,7 @@ def raw_fastq(sample, read):
 
 
 # ---- variant calling ---------------------------------------------------------
-IMPLEMENTED_CALLERS = ["gatk"]  # grows as stages add callers
+IMPLEMENTED_CALLERS = ["gatk", "deepvariant"]  # grows as stages add callers
 CALLERS = [c for c in config["callers"] if c in IMPLEMENTED_CALLERS]
 
 

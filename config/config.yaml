@@ -79,4 +79,5 @@ threads:
   default: 1
   fastp: 8
   align: 16
+  deepvariant: 16   # DeepVariant shards within one job
   call: 8

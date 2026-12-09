@@ -27,6 +27,7 @@ include: "rules/align.smk"
 include: "rules/dedup.smk"
 include: "rules/alignment_qc.smk"
 include: "rules/call_gatk.smk"
+include: "rules/call_deepvariant.smk"
 include: "rules/variant_qc.smk"
 
 
