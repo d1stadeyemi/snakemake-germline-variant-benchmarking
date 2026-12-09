@@ -81,6 +81,17 @@ qc:
   # Variant metrics (counts, Ti/Tv, het/hom) come from this caller's PASS calls,
   # as a production pipeline would run QC on its production caller.
   primary_caller: deepvariant
+  # Run-level outliers: modified z-score cut-off, and a floor on MAD as a
+  # fraction of the median so trivial differences between very similar
+  # samples are never flagged.
+  outlier_z: 3.5
+  outlier_mad_floor: 0.01
+
+# ---- report (Stage 11) ---------------------------------------------------------
+report:
+  # Strata with fewer truth variants than this (median over samples) are left
+  # out of the strata figure: their F1 swings too much on a few calls.
+  min_truth_variants: 20
 
 containers:
   deepvariant: docker://google/deepvariant:1.10.0

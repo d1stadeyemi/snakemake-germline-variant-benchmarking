@@ -31,6 +31,8 @@ include: "rules/call_deepvariant.smk"
 include: "rules/variant_qc.smk"
 include: "rules/benchmark.smk"
 include: "rules/sample_qc.smk"
+include: "rules/run_qc.smk"
+include: "rules/report.smk"
 
 
 # Each stage appends its final outputs here.
@@ -44,3 +46,5 @@ rule all:
         calls_outputs(),
         benchmark_outputs(),
         sample_qc_outputs(),
+        run_qc_outputs(),
+        report_outputs(),

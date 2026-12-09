@@ -132,7 +132,16 @@ properties:
       primary_caller:
         type: string
         enum: [gatk, deepvariant, bcftools]
-    required: [primary_caller]
+      outlier_z: {type: number, exclusiveMinimum: 0}
+      outlier_mad_floor: {type: number, minimum: 0}
+    required: [primary_caller, outlier_z, outlier_mad_floor]
+
+  report:
+    type: object
+    additionalProperties: false
+    properties:
+      min_truth_variants: {type: integer, minimum: 0}
+    required: [min_truth_variants]
 
   containers:
     type: object
@@ -160,6 +169,7 @@ required:
   - gatk
   - benchmark
   - qc
+  - report
   - callers
   - containers
   - threads

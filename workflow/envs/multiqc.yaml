@@ -1,0 +1,7 @@
+# MultiQC: one HTML report from all tool outputs plus custom tables.
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - multiqc=1.35

@@ -2,6 +2,7 @@
 
     germlineqc sample  --sample HG002 --expected-sex male --fastp ... --out HG002.tsv
     germlineqc merge   --inputs a.tsv b.tsv ... --wide sample_qc.tsv --long sample_qc_long.tsv
+    germlineqc run     --long sample_qc_long.tsv --thresholds qc.yaml --mendelian trio.txt --out-prefix run_qc
 
 `python -m germlineqc` works the same way.
 """
@@ -14,6 +15,8 @@ import sys
 from pathlib import Path
 
 from germlineqc import __version__
+from germlineqc.mendelian import MendelianParser
+from germlineqc.run import RunQC
 from germlineqc.sample import RECORD_FIELDS, SampleQC
 from germlineqc.status import QCStatus
 from germlineqc.thresholds import load_thresholds
@@ -86,6 +89,48 @@ def cmd_merge(args: argparse.Namespace) -> int:
     return 0
 
 
+def _write(path: Path, rows: list[dict], fields: list[str]) -> None:
+    with open(path, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields, delimiter="\t")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    run = RunQC.from_long_tsv(args.long, z_cutoff=args.z, mad_floor=args.mad_floor)
+    mendelian = [MendelianParser(p).result() for p in args.mendelian]
+    checks = run.checks(load_thresholds(args.thresholds, "run"), mendelian)
+    status = RunQC.status(checks)
+    prefix = str(args.out_prefix)
+
+    table = run.outlier_table()
+    n_out = {}
+    for r in table:
+        n_out[r["metric"]] = n_out.get(r["metric"], 0) + (r["outlier"] == "yes")
+    metric_rows = [
+        {"metric": m, "n": st.n, "median": f"{st.median:.6g}", "mad": f"{st.mad:.6g}",
+         "min": f"{st.minimum:.6g}", "max": f"{st.maximum:.6g}", "n_outliers": n_out.get(m, 0)}
+        for m, st in run.stats().items()
+    ]
+    _write(Path(f"{prefix}_metrics.tsv"), metric_rows,
+           ["metric", "n", "median", "mad", "min", "max", "n_outliers"])
+    _write(Path(f"{prefix}_outliers.tsv"), table,
+           ["sample", "metric", "value", "run_median", "run_mad", "robust_z", "outlier"])
+
+    summary = [c.to_record("RUN") for c in checks]
+    summary.append({"sample": "RUN", "category": "run", "metric": "run_status",
+                    "value": str(status), "status": str(status), "unit": "",
+                    "warn_limit": "", "fail_limit": "", "source": "worst of the checks above"})
+    _write(Path(f"{prefix}_summary.tsv"), summary, RECORD_FIELDS)
+
+    for c in checks:
+        print(f"{c.name:24s} {c.formatted_value():>10s}  {c.status}")
+    print(f"run status: {status}")
+    for r in run.outliers():
+        print(f"outlier: {r['sample']} {r['metric']} = {r['value']} (z = {r['robust_z']})")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="germlineqc", description=__doc__.split("\n")[0])
     p.add_argument("--version", action="version", version=f"germlineqc {__version__}")
@@ -108,6 +153,16 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--wide", required=True, type=Path, help="one row per sample")
     m.add_argument("--long", required=True, type=Path, help="one row per sample x metric")
     m.set_defaults(func=cmd_merge)
+
+    r = sub.add_parser("run", help="run-level QC: aggregates, outliers, Mendelian check")
+    r.add_argument("--long", required=True, type=Path, help="merged long sample QC table")
+    r.add_argument("--thresholds", required=True, type=Path)
+    r.add_argument("--mendelian", nargs="*", default=[], help="bcftools +mendelian2 -m c outputs")
+    r.add_argument("--z", type=float, default=3.5, help="robust z cut-off (default 3.5)")
+    r.add_argument("--mad-floor", type=float, default=0.01,
+                   help="MAD floor as a fraction of the median (default 0.01)")
+    r.add_argument("--out-prefix", required=True, type=Path)
+    r.set_defaults(func=cmd_run)
     return p
 
 

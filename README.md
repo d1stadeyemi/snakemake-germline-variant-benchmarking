@@ -2,7 +2,7 @@
 
 A Snakemake pipeline that goes from raw exome reads to germline variant calls (SNVs and small indels), benchmarks the calls against Genome in a Bottle (GIAB) truth sets, and computes sample-level and run-level QC metrics, the way a clinical assay pipeline is validated.
 
-**Status:** under construction, built stage by stage. Stages 0 to 9 (setup, reference data, read QC, alignment, duplicate marking, alignment QC, variant calling with GATK and DeepVariant, benchmarking against GIAB, sample-level QC) are in place.
+**Status:** under construction, built stage by stage. Stages 0 to 11 (setup, reference data, read QC, alignment, duplicate marking, alignment QC, variant calling with GATK and DeepVariant, benchmarking against GIAB, sample-level and run-level QC, reporting) are in place.
 
 ## Reproduce it
 
@@ -79,6 +79,8 @@ The pipeline works in three nested sets of regions, built in Stage 1 (`results/<
 | 7 | Variant calling (caller 2), deep-learning caller, WES model | DeepVariant 1.10.0 (Apptainer) | `calls/deepvariant/<sample>.vcf.gz` |
 | 8 | Benchmarking against GIAB v4.2.1, overall and per stratum | hap.py 0.3.12 with the vcfeval engine (Apptainer); RTG Tools 3.13 | `benchmark/benchmark_summary.tsv`, `benchmark/benchmark_strata.tsv` |
 | 9 | Sample-level QC with PASS/WARN/FAIL flags | `germlineqc` (this repository, `src/germlineqc`) | `qc/sample_qc.tsv`, `qc/sample_qc_long.tsv` |
+| 10 | Run-level QC: robust outlier detection, trio Mendelian consistency, run status | `germlineqc`; GATK CombineGVCFs/GenotypeGVCFs; bcftools +mendelian2 | `qc/run_qc_summary.tsv`, `qc/run_qc_metrics.tsv`, `qc/run_qc_outliers.tsv` |
+| 11 | Reporting: figures, performance table, MultiQC report | matplotlib 3.11, MultiQC 1.35 | `report/figures/`, `report/performance.tsv`, `report/multiqc_report.html` |
 
 **Scatter-gather.** The padded target regions are split into chunks of similar total length (whole intervals only, so no variant can sit on a chunk boundary). Each sample is called chunk by chunk as separate jobs, and the chunks are joined in reference order. The number of chunks is `gatk: scatter_count` in the config, or `--set-scatter calling=N` on the command line.
 
@@ -102,6 +104,8 @@ QC logic lives in a small, installable Python package in `src/germlineqc`, not i
 | `QCStatus` | PASS, WARN, FAIL or NA (not evaluated); a sample's overall status is its worst metric |
 | `SexCheck` | Infers sex from chrX and chrY depth relative to the autosomes and flags a mismatch with the sample sheet (likely sample swap) |
 | `SampleQC` | Gathers one sample's metrics from all parsers, applies the thresholds and exports the results |
+| `RunQC` | Holds all samples of a run: summary statistics per metric, robust outlier detection, run-level checks and the run status |
+| `MendelianParser` | Reads the trio Mendelian check and reports the error rate |
 
 Metrics cover reads (% Q30 bases, % reads kept after trimming), alignment (% mapped, % properly paired, % duplicates, median insert size), coverage on the capture targets (mean and median depth, % target bases at 20x and 30x or more, on/near-target rate, fold-80 penalty, % targets with no coverage), variants from the primary caller (SNV and indel counts, Ti/Tv, het/hom-alt ratio) and the sex check. The thresholds are reasonable defaults for a 100x exome, documented in the file, not limits from a validated clinical assay.
 
@@ -110,8 +114,26 @@ The package can also be used on its own:
 ```
 pip install -e ".[test]"
 germlineqc sample --help
-pytest                      # 44 unit tests on real HG002 outputs in tests/data
+pytest                      # 55 unit tests, mostly on real HG002 outputs in tests/data
 ```
+
+## Reporting
+
+Each run ends with `results/<run>/report/`:
+
+- `multiqc_report.html`: one interactive report with the standard tool modules (fastp, samtools, Picard, mosdepth, bcftools) and three custom sections: the `germlineqc` sample table, the run-level checks and the benchmark results.
+- `figures/`: accuracy per caller (`benchmark_overview.png`), accuracy by genomic context (`benchmark_strata.png`), every thresholded metric against its warn and fail zones (`qc_dashboard.png`), the run-level robust z-scores (`run_qc_zscores.png`) and compute per pipeline step (`performance.png`).
+- `performance.tsv`: job-hours, CPU-hours, longest job and peak memory per rule, collected from the `benchmark:` file that every heavy rule writes.
+
+**A QC finding from the first full run.** The first whole-exome run flagged Ti/Tv (the transition to transversion ratio of SNVs) as WARN in all four samples, at 2.35 to 2.38 against an expected 2.8 to 3.0. The calls themselves were not the problem: their benchmarked SNV precision was 99.7 to 99.9%. The cause was the region used: Ti/Tv was computed over the calling regions, which add 100 bp of flanking sequence to each side of every target and so double the territory, and flanking intronic sequence has a much lower Ti/Tv than coding sequence. The expected range refers to the targeted sequence, so the metric is now computed on PASS calls inside the unpadded targets, and the thresholds were left unchanged.
+
+## Run-level QC
+
+A clinical lab judges each sequencing run as a whole as well as each sample. The run-level step adds three checks:
+
+- **Outliers.** For every numeric metric, each sample is compared with the rest of the run using the modified z-score of Iglewicz and Hoaglin, z = 0.6745 × (value − median) / MAD, where MAD is the median absolute deviation. Median and MAD are robust: a single bad sample barely shifts them, so it stands out instead of pulling the reference towards itself, as it would with the mean and standard deviation. Values with |z| > 3.5 are flagged. Because very similar samples can have a tiny MAD, the MAD is floored at 1% of the median, so trivial differences are never flagged. With four samples this demonstrates the method; it is not a statistically powered test.
+- **Trio Mendelian consistency.** HG002 (son), HG003 (father) and HG004 (mother) are genotyped jointly from their GATK gVCFs. At every PASS biallelic site inside all three samples' evaluation regions, the son's genotype must be explainable by one allele from each parent. The share of sites where it is not, the Mendelian error rate, measures genotyping accuracy without any truth set.
+- **Run status.** The share of samples not failing, the number of outliers and the Mendelian error rate each have warn and fail limits (`run:` in `config/qc_thresholds.yaml`); the run status is the worst of them.
 
 ## Licence
 

@@ -27,11 +27,16 @@ sample:
   fold80_penalty:       {direction: max, warn: 2.0, fail: 3.0}     # 1.0 = perfectly even
   pct_zero_cvg_targets: {direction: max, warn: 1.0, fail: 3.0}
 
-  # ---- variants (bcftools stats on the primary caller's PASS calls) ----
-  # Calling regions include 100 bp flanks around targets, which lowers Ti/Tv
-  # a little below the ~2.8-3.0 typical of coding sequence alone.
+  # ---- variants (bcftools stats on the primary caller's PASS calls inside
+  #      the unpadded capture targets, the region these expectations refer to) ----
   ti_tv:                {direction: range, warn: [2.5, 3.3], fail: [2.0, 3.6]}
   het_hom_ratio:        {direction: range, warn: [1.2, 2.5], fail: [1.0, 3.0]}
 
-# Run-level rules (Stage 10).
-run: {}
+# Run-level rules (Stage 10). The run status is the worst of these.
+run:
+  # % of samples not failing (WARN samples count as passing: they need review).
+  pct_samples_passing:  {direction: min, warn: 100.0, fail: 75.0}
+  # Sample x metric values with |robust z| > cut-off (config: qc.outlier_z).
+  n_outliers:           {direction: max, warn: 0, fail: 3}
+  # % of informative trio sites breaking Mendelian inheritance (per trio).
+  mendelian_error_rate: {direction: max, warn: 1.0, fail: 2.0}

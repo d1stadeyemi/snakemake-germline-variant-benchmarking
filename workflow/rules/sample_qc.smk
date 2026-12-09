@@ -20,7 +20,8 @@ rule sample_qc:
         mosdepth_summary=f"{RESULTS}/qc/mosdepth/{{sample}}.mosdepth.summary.txt",
         mosdepth_thresholds=f"{RESULTS}/qc/mosdepth/{{sample}}.thresholds.bed.gz",
         mosdepth_regions=f"{RESULTS}/qc/mosdepth/{{sample}}.regions.bed.gz",
-        bcftools_stats=lambda w: f"{RESULTS}/qc/bcftools/{w.sample}.{QC_CALLER}.stats.txt",
+        # Variant metrics on PASS calls inside the unpadded capture targets.
+        bcftools_stats=lambda w: f"{RESULTS}/qc/bcftools/{w.sample}.{QC_CALLER}.targets.stats.txt",
         thresholds=config["qc_thresholds"],
         package=QC_PACKAGE_SRC,
     output:

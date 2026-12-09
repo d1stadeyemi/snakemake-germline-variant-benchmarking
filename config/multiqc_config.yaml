@@ -1,0 +1,22 @@
+# MultiQC settings for the pipeline report (rule multiqc).
+title: "Germline variant calling: GIAB benchmark and QC"
+subtitle: "HG001-HG004 exomes, GATK and DeepVariant vs GIAB v4.2.1"
+intro_text: >-
+  Tool QC (fastp, samtools, Picard, mosdepth, bcftools), sample- and run-level
+  QC from the germlineqc package, and hap.py benchmark results.
+report_comment: >-
+  Research reproduction on reference samples, not a clinically validated assay.
+# Strip tool-specific suffixes so every module reports plain sample IDs.
+extra_fn_clean_exts:
+  - ".fastp"
+  - ".flagstat"
+  - ".stats"
+  - ".dup_metrics"
+  - ".hs_metrics"
+  - ".deepvariant.targets"
+  - ".gatk.targets"
+custom_content:
+  order:
+    - germlineqc_sample_qc
+    - germlineqc_run_qc
+    - giab_benchmark

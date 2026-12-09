@@ -49,6 +49,7 @@ SAMPLES = samples.index.tolist()
 
 wildcard_constraints:
     sample="|".join(SAMPLES),
+    child="|".join(SAMPLES),
     read="1|2",
     caller="gatk|deepvariant|bcftools",
 
@@ -177,6 +178,24 @@ def trios():
     return out
 
 
+# child -> (child, father, mother). The Mendelian check needs GATK gVCFs.
+TRIOS = {t[0]: t for t in trios()}
+MENDELIAN_CHILDREN = list(TRIOS) if "gatk" in CALLERS else []
+
+
+def pedigree_lines(child):
+    """PED lines (family, id, father, mother, sex 1=male 2=female, phenotype 0)."""
+    sexcode = {"male": "1", "female": "2"}
+    lines = []
+    for s in TRIOS[child]:
+        row = samples.loc[s]
+        lines.append(
+            "\t".join([row.family_id, s, row.paternal_id, row.maternal_id, sexcode[row.sex], "0"])
+            + "\n"
+        )
+    return lines
+
+
 # ---- stage targets -----------------------------------------------------------
 def run_info_outputs():
     """Stage 0 targets."""
@@ -247,3 +266,16 @@ def benchmark_outputs():
 def sample_qc_outputs():
     """Stage 9 targets: per-sample QC table with PASS/WARN/FAIL flags."""
     return [f"{RESULTS}/qc/sample_qc.tsv", f"{RESULTS}/qc/sample_qc_long.tsv"]
+
+
+def run_qc_outputs():
+    """Stage 10 targets: run-level QC tables (and the trio Mendelian check)."""
+    q = f"{RESULTS}/qc"
+    return [f"{q}/run_qc_summary.tsv", f"{q}/run_qc_metrics.tsv", f"{q}/run_qc_outliers.tsv"]
+
+
+def report_outputs():
+    """Stage 11 targets: figures, performance table and MultiQC report."""
+    r = f"{RESULTS}/report"
+    figs = ["benchmark_overview", "benchmark_strata", "qc_dashboard", "run_qc_zscores", "performance"]
+    return [f"{r}/figures/{f}.png" for f in figs] + [f"{r}/performance.tsv", f"{r}/multiqc_report.html"]
