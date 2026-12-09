@@ -187,11 +187,11 @@ rule download_stratifications:
 # rule so adding or removing a stratum in the config always updates it.
 rule strata_table:
     input:
-        expand(f"{STRAT_DIR}/{{name}}.bed.gz", name=config["stratifications"]["include"]),
+        STRAT_BEDS,
     output:
         STRAT_TSV,
     params:
-        names=" ".join(config["stratifications"]["include"]),
+        names=" ".join(STRAT_NAMES),
     log:
         f"{LOGS_RES}/strata_table.log",
     localrule: True

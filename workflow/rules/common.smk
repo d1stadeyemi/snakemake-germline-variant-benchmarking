@@ -110,6 +110,10 @@ def aligner_index(fasta):
 TARGETS = f"{RESOURCES}/targets/{config['capture']['name']}.bed"
 STRAT_DIR = f"{RESOURCES}/stratifications/{config['stratifications']['version']}"
 STRAT_TSV = f"{STRAT_DIR}/selected.tsv"
+# Extra stratum: chromosomes DeepVariant's model never trained on (Stage 8).
+HOLDOUT_STRATUM = "deepvariant_training_holdout"
+STRAT_NAMES = config["stratifications"]["include"] + [HOLDOUT_STRATUM]
+STRAT_BEDS = [f"{STRAT_DIR}/{n}.bed.gz" for n in STRAT_NAMES]
 TARGETS_SCOPE = f"{RESULTS}/regions/targets_scope.bed"  # unpadded, in scope
 
 
@@ -222,3 +226,11 @@ def calls_outputs():
         c=CALLERS,
         s=SAMPLES,
     )
+
+
+def benchmark_outputs():
+    """Stage 8 targets: hap.py results and the combined tables."""
+    return [
+        f"{RESULTS}/benchmark/benchmark_summary.tsv",
+        f"{RESULTS}/benchmark/benchmark_strata.tsv",
+    ]

@@ -1,0 +1,7 @@
+# RTG Tools: converts the reference to the SDF format vcfeval needs (done once).
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - rtg-tools=3.13

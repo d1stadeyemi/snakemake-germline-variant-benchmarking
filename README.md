@@ -2,7 +2,7 @@
 
 A Snakemake pipeline that goes from raw exome reads to germline variant calls (SNVs and small indels), benchmarks the calls against Genome in a Bottle (GIAB) truth sets, and computes sample-level and run-level QC metrics, the way a clinical assay pipeline is validated.
 
-**Status:** under construction, built stage by stage. Stages 0 to 7 (setup, reference data, read QC, alignment, duplicate marking, alignment QC, variant calling with GATK and DeepVariant) are in place.
+**Status:** under construction, built stage by stage. Stages 0 to 8 (setup, reference data, read QC, alignment, duplicate marking, alignment QC, variant calling with GATK and DeepVariant, benchmarking against GIAB) are in place.
 
 ## Reproduce it
 
@@ -77,12 +77,15 @@ The pipeline works in three nested sets of regions, built in Stage 1 (`results/<
 | 5 | Coverage and alignment QC | mosdepth 0.3.14, samtools, Picard CollectHsMetrics | `qc/mosdepth/`, `qc/samtools/`, `qc/picard/` |
 | 6 | Variant calling (caller 1), scatter-gather over target chunks, hard filters | GATK 4.6.2.0 HaplotypeCaller, GenotypeGVCFs, VariantFiltration; bcftools 1.25 stats | `calls/gatk/<sample>.vcf.gz`, `qc/bcftools/` |
 | 7 | Variant calling (caller 2), deep-learning caller, WES model | DeepVariant 1.10.0 (Apptainer) | `calls/deepvariant/<sample>.vcf.gz` |
+| 8 | Benchmarking against GIAB v4.2.1, overall and per stratum | hap.py 0.3.12 with the vcfeval engine (Apptainer); RTG Tools 3.13 | `benchmark/benchmark_summary.tsv`, `benchmark/benchmark_strata.tsv` |
 
 **Scatter-gather.** The padded target regions are split into chunks of similar total length (whole intervals only, so no variant can sit on a chunk boundary). Each sample is called chunk by chunk as separate jobs, and the chunks are joined in reference order. The number of chunks is `gatk: scatter_count` in the config, or `--set-scatter calling=N` on the command line.
 
 **Filtering.** GATK's machine-learning filter (VQSR) needs dozens of exomes, so with four samples the pipeline applies GATK's recommended hard filters instead, with separate thresholds for SNVs and indels (listed in the config). Calls that fail are kept and labelled in the FILTER column; benchmarking uses PASS calls only.
 
 **DeepVariant and its training data.** DeepVariant classifies each candidate site with a neural network trained on GIAB samples, so a fair comparison has to avoid scoring it on data it learned from. According to the DeepVariant documentation, the v1.10 exome model was trained on exomes of HG001, HG002 and HG004 to HG007; HG003 was excluded from training, and chromosomes 20 to 22 have always been excluded. Results on chr20 (the test configuration) are therefore held out for every sample, and HG003 is held out genome-wide. For HG001, HG002 and HG004, whole-exome DeepVariant results outside chr20 to 22 may be optimistic, and the results section reports held-out regions separately for that reason.
+
+**Benchmarking.** hap.py, the GA4GH reference tool for comparing small-variant calls (Krusche et al. 2019), compares each caller's PASS calls with the GIAB truth set inside the evaluation regions. Its vcfeval engine matches variants as haplotypes, so the same variant written two different ways (for example an indel placed at different positions within a repeat) still counts as a match. A call counts as a true positive only with the correct genotype. The pipeline reports recall (the share of true variants found), precision (the share of calls that are real) and F1 (their harmonic mean), for SNVs and indels separately, overall and within each GIAB stratum. An extra stratum covers chromosomes 20 to 22, which DeepVariant never saw in training, and a `dv_training` column marks every DeepVariant result as `held_out` or `partly_seen`.
 
 **No base quality recalibration (BQSR).** BQSR adjusts the quality score of each base using known variant sites. DeepVariant does not use it, and on recent NovaSeq data it usually changes accuracy very little while adding run time, so the pipeline skips it.
 

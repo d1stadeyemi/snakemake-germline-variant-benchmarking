@@ -1,0 +1,7 @@
+# Python for summary tables and (later) the QC package and figures.
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pandas>=2.2,<3

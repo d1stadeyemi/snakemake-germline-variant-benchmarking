@@ -71,6 +71,13 @@ gatk:
       FS: "FS > 200.0"
       ReadPosRankSum: "ReadPosRankSum < -20.0"
 
+# ---- benchmarking (Stage 8) ----------------------------------------------------
+benchmark:
+  # DeepVariant v1.10 WES model: HG003 and chr20-chr22 were never used for
+  # training (DeepVariant docs). Results there are a fair, held-out test.
+  deepvariant_holdout_samples: [HG003]
+  deepvariant_holdout_contigs: [chr20, chr21, chr22]
+
 containers:
   deepvariant: docker://google/deepvariant:1.10.0
   happy: docker://jmcdani20/hap.py:v0.3.12

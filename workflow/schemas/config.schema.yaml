@@ -117,6 +117,14 @@ properties:
         required: [snp, indel]
     required: [scatter_count, hard_filters]
 
+  benchmark:
+    type: object
+    additionalProperties: false
+    properties:
+      deepvariant_holdout_samples: {type: array, items: {type: string}}
+      deepvariant_holdout_contigs: {type: array, items: {type: string}, minItems: 1}
+    required: [deepvariant_holdout_samples, deepvariant_holdout_contigs]
+
   containers:
     type: object
     additionalProperties:
@@ -141,6 +149,7 @@ required:
   - test_reads
   - aligner
   - gatk
+  - benchmark
   - callers
   - containers
   - threads
