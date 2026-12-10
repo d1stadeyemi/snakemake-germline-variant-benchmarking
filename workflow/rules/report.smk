@@ -114,3 +114,33 @@ rule multiqc:
             --file-list {params.filelist} --outdir {params.outdir} \\
             --filename multiqc_report.html > {log} 2>&1
         """
+
+
+# -----------------------------------------------------------------------------
+# Stage 12 (on demand, not part of `all`): scatter-gather before/after.
+# Needs a baseline run of GATK calling in one chunk on the same BAMs, under
+# run name <run>_scatter1 (see README, "Optimization"). Request the figure as
+# a target, e.g.: ./run.sh full results/full/report/scatter_comparison.png
+# -----------------------------------------------------------------------------
+SCATTER_BASELINE = f"{RUN}_scatter1"
+
+
+rule scatter_comparison:
+    input:
+        # Benchmark files of both runs; listed so a missing baseline fails early.
+        lambda w: sorted(glob.glob(f"benchmarks/{SCATTER_BASELINE}/haplotype_caller/*.tsv"))
+        or [f"benchmarks/{SCATTER_BASELINE}/haplotype_caller/MISSING_run_the_baseline_first"],
+    output:
+        table=f"{REPORT}/scatter_comparison.tsv",
+        figure=f"{REPORT}/scatter_comparison.png",
+    params:
+        baseline_dir=f"benchmarks/{SCATTER_BASELINE}",
+        scattered_dir=BENCH,
+        samples=SAMPLES,
+    log:
+        f"{LOGS}/report/scatter_comparison.log",
+    localrule: True
+    conda:
+        "../envs/python.yaml"
+    script:
+        "../scripts/compare_scatter.py"

@@ -18,6 +18,9 @@
 #   3. Runs Snakemake with the right config file. Snakemake then builds every
 #      tool environment (conda) and pulls every container (Apptainer) itself.
 #
+# Extra arguments (targets, --config, -n, ...) go first on the snakemake
+# command line, so a multi-value option such as --config never swallows them.
+#
 # Environment variables you can set:
 #   CORES=8           cores for local runs (default 4)
 #   SKIP_ENV_UPDATE=1 do not check environment.yaml for changes
@@ -145,11 +148,11 @@ fi
 # ---- 5. run ------------------------------------------------------------------
 if $use_slurm; then
     log "Running $mode on SLURM (profile: profiles/slurm)"
-    exec snakemake --profile profiles/slurm --configfile "$configfile" \
-        --software-deployment-method "${sdm[@]}" "${slurm_opts[@]}" "$@"
+    exec snakemake "$@" --profile profiles/slurm --configfile "$configfile" \
+        --software-deployment-method "${sdm[@]}" "${slurm_opts[@]}"
 else
     log "Running $mode locally with ${CORES:-4} cores"
-    exec snakemake --cores "${CORES:-4}" --configfile "$configfile" \
+    exec snakemake "$@" --cores "${CORES:-4}" --configfile "$configfile" \
         --software-deployment-method "${sdm[@]}" \
-        --printshellcmds --rerun-incomplete "$@"
+        --printshellcmds --rerun-incomplete
 fi

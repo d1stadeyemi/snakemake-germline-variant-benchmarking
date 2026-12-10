@@ -1,0 +1,38 @@
+# Continuous integration: on every push and pull request,
+#   1. unit tests of the germlineqc package (pytest)
+#   2. the Snakemake workflow: lint, and a dry run of both configs
+#      (plans every job and validates configs and the sample sheet,
+#      without running tools or downloading data)
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    name: germlineqc unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[test]"
+      - run: pytest -q
+
+  workflow:
+    name: Snakemake lint and dry run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "snakemake==9.19.0" "snakemake-executor-plugin-slurm==2.7.1" "pandas>=2.2,<3" pyyaml jsonschema
+      - name: Lint
+        run: snakemake --lint --configfile config/test.yaml
+      - name: Dry run, test config (chr20)
+        run: snakemake -n --cores 1 --configfile config/test.yaml
+      - name: Dry run, full config (whole exomes)
+        run: snakemake -n --cores 1 --configfile config/config.yaml

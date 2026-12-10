@@ -19,5 +19,7 @@ rule run_info:
     log:
         f"{LOGS}/run_info.log",
     localrule: True
+    conda:
+        "../envs/python.yaml"
     script:
         "../scripts/run_info.py"
