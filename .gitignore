@@ -30,3 +30,7 @@ slurm-*.out
 .keras/
 .parallel/
 .cache/
+
+# never commit: the shared-data link in dev copies, and archives
+resources
+*.tar.gz
