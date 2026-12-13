@@ -15,7 +15,7 @@
 - On HG003, which DeepVariant never saw in training, it still reached SNV F1 0.993 and indel F1 0.980, so its advantage is not explained by training data.
 - QC: every sample had about 100x mean target depth, with 97.9 to 98.2% of target bases at 20x or more, and the sex inferred from the data matched the sample sheet in all four. A Ti/Tv warning in the first full run turned out to come from the regions the QC measured, not from the calls (see Reporting).
 
-**Skills shown.** Workflow engineering: Snakemake, SLURM, conda, and Apptainer. NGS processing: fastp, BWA-MEM2, Picard, samtools, mosdepth, bcftools. Variant calling: GATK, DeepVariant. Benchmarking to GA4GH standards: hap.py, vcfeval, GIAB stratifications. Object-oriented Python with 55 unit tests. QC statistics: robust z-scores, trio Mendelian checks. Reporting: MultiQC, matplotlib.
+**Skills shown.** Workflow engineering: Snakemake, SLURM, conda, Apptainer, GitHub Actions CI. NGS processing: fastp, BWA-MEM2, Picard, samtools, mosdepth, bcftools. Variant calling: GATK, DeepVariant. Benchmarking to GA4GH standards: hap.py, vcfeval, GIAB stratifications. Object-oriented Python with 55 unit tests. QC statistics: robust z-scores, trio Mendelian checks. Reporting: MultiQC, matplotlib.
 
 ![Accuracy by genomic context](docs/figures/benchmark_strata.png)
 
