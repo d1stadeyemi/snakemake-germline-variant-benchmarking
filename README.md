@@ -1,5 +1,7 @@
 # Germline variant calling and benchmarking on GIAB exomes
 
+[![CI](https://github.com/d1stadeyemi/snakemake-germline-variant-benchmarking/actions/workflows/ci.yml/badge.svg)](https://github.com/d1stadeyemi/snakemake-germline-variant-benchmarking/actions/workflows/ci.yml)
+
 **Question.** How accurate are two widely used germline variant callers, GATK HaplotypeCaller and the deep-learning caller DeepVariant, on exome data, and where do they fail? And can a pipeline flag problem samples the way a clinical lab does, before anyone looks at the variants?
 
 **Approach.** One reproducible Snakemake pipeline takes raw reads from four Genome in a Bottle (GIAB) reference samples (HG001 and the HG002 to HG004 family trio; IDT exomes, about 100x) to SNV and indel calls with both callers. It benchmarks the calls against GIAB v4.2.1 truth sets with hap.py, overall and in difficult genomic regions, and runs sample-level and run-level QC through a tested Python package. Everything, including installation and data download, runs from one command.
