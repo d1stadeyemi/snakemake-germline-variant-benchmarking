@@ -1,8 +1,23 @@
-# Reproducible germline variant calling with truth-set benchmarking and sample/run-level QC (GIAB)
+# Germline variant calling and benchmarking on GIAB exomes
 
-A Snakemake pipeline that goes from raw exome reads to germline variant calls (SNVs and small indels), benchmarks the calls against Genome in a Bottle (GIAB) truth sets, and computes sample-level and run-level QC metrics, the way a clinical assay pipeline is validated.
+**Question.** How accurate are two widely used germline variant callers, GATK HaplotypeCaller and the deep-learning caller DeepVariant, on exome data, and where do they fail? And can a pipeline flag problem samples the way a clinical lab does, before anyone looks at the variants?
 
-**Status:** under construction, built stage by stage. Stages 0 to 11 (setup, reference data, read QC, alignment, duplicate marking, alignment QC, variant calling with GATK and DeepVariant, benchmarking against GIAB, sample-level and run-level QC, reporting) are in place.
+**Approach.** One reproducible Snakemake pipeline takes raw reads from four Genome in a Bottle (GIAB) reference samples (HG001 and the HG002 to HG004 family trio; IDT exomes, about 100x) to SNV and indel calls with both callers. It benchmarks the calls against GIAB v4.2.1 truth sets with hap.py, overall and in difficult genomic regions, and runs sample-level and run-level QC through a tested Python package. Everything, including installation and data download, runs from one command.
+
+**Key results** (whole exomes; PASS calls inside GIAB confident regions within the capture targets; range across the four samples)
+
+| Caller | SNV F1 | Indel F1 | Indel precision in homopolymers |
+|---|---|---|---|
+| DeepVariant 1.10 | 0.993 to 0.995 | 0.972 to 0.989 | 0.97 to 1.00 |
+| GATK 4.6, hard filters | 0.982 to 0.984 | 0.869 to 0.880 | 0.60 to 0.63 |
+
+- DeepVariant was more accurate in every sample. The gap was largest for indels in homopolymers (runs of a single repeated base), where about 4 in 10 GATK indel calls were false.
+- On HG003, which DeepVariant never saw in training, it still reached SNV F1 0.993 and indel F1 0.980, so its advantage is not explained by training data.
+- QC: every sample had about 100x mean target depth, with 97.9 to 98.2% of target bases at 20x or more, and the sex inferred from the data matched the sample sheet in all four. A Ti/Tv warning in the first full run turned out to come from the regions the QC measured, not from the calls (see Reporting).
+
+**Skills shown.** Workflow engineering: Snakemake, SLURM, conda, Apptainer, GitHub Actions CI. NGS processing: fastp, BWA-MEM2, Picard, samtools, mosdepth, bcftools. Variant calling: GATK, DeepVariant. Benchmarking to GA4GH standards: hap.py, vcfeval, GIAB stratifications. Object-oriented Python with 55 unit tests. QC statistics: robust z-scores, trio Mendelian checks. Reporting: MultiQC, matplotlib.
+
+![Accuracy by genomic context](docs/figures/benchmark_strata.png)
 
 ## Reproduce it
 
