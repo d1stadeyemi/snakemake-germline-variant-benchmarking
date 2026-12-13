@@ -81,7 +81,7 @@ The pipeline works in three nested sets of regions, built in Stage 1 (`results/<
 
 `regions/summary.tsv` lists the size of each set.
 
-## Pipeline steps so far
+## Pipeline steps
 
 | Stage | Step | Tool | Main outputs |
 |---|---|---|---|
