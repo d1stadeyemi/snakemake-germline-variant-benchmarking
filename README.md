@@ -15,7 +15,7 @@
 
 - DeepVariant was more accurate in every sample. The gap was largest for indels in homopolymers (runs of a single repeated base), where about 4 in 10 GATK indel calls were false.
 - On HG003, which DeepVariant never saw in training, it still reached SNV F1 0.993 and indel F1 0.980, so its advantage is not explained by training data.
-- QC: every sample had about 100x mean target depth, with 97.9 to 98.2% of target bases at 20x or more, and the sex inferred from the data matched the sample sheet in all four. A Ti/Tv warning in the first full run turned out to come from the regions the QC measured, not from the calls (see Reporting).
+- QC: all four samples passed every sample-level check, with about 100x mean target depth, 97.9 to 98.2% of target bases at 20x or more, and the sex inferred from the data matching the sample sheet. The run passed as a whole: no outlier samples, and a trio Mendelian error rate of 0.16% (56 of 34,480 sites). A Ti/Tv warning in the first full run turned out to come from the regions the QC measured, not from the calls (see Reporting).
 
 **Skills shown.** Workflow engineering: Snakemake, SLURM, conda, Apptainer, and GitHub Actions CI. NGS processing: fastp, BWA-MEM2, Picard, samtools, mosdepth, bcftools. Variant calling: GATK, DeepVariant. Benchmarking to GA4GH standards: hap.py, vcfeval, GIAB stratifications. Object-oriented Python with 55 unit tests. QC statistics: robust z-scores, trio Mendelian checks. Reporting: MultiQC, matplotlib.
 
@@ -151,6 +151,35 @@ A clinical lab judges each sequencing run as a whole as well as each sample. The
 - **Outliers.** For every numeric metric, each sample is compared with the rest of the run using the modified z-score of Iglewicz and Hoaglin, z = 0.6745 × (value − median) / MAD, where MAD is the median absolute deviation. Median and MAD are robust: a single bad sample barely shifts them, so it stands out instead of pulling the reference towards itself, as it would with the mean and standard deviation. Values with |z| > 3.5 are flagged. Because very similar samples can have a tiny MAD, the MAD is floored at 1% of the median, so trivial differences are never flagged. With four samples this demonstrates the method; it is not a statistically powered test.
 - **Trio Mendelian consistency.** HG002 (son), HG003 (father) and HG004 (mother) are genotyped jointly from their GATK gVCFs. At every PASS biallelic site inside all three samples' evaluation regions, the son's genotype must be explainable by one allele from each parent. The share of sites where it is not, the Mendelian error rate, measures genotyping accuracy without any truth set.
 - **Run status.** The share of samples not failing, the number of outliers and the Mendelian error rate each have warn and fail limits (`run:` in `config/qc_thresholds.yaml`); the run status is the worst of them.
+
+## Limitations
+
+- Four samples, one capture kit, one sequencer. The numbers describe this dataset; this is not a clinically validated assay.
+- Accuracy is measured only inside GIAB confident regions, which leave out the hardest parts of the exome, so accuracy over the whole exome is likely lower.
+- DeepVariant's exome model was trained on HG001, HG002 and HG004, so its overall numbers for those samples may be optimistic. HG003 and chromosomes 20 to 22 are the held-out comparison.
+- GATK used hard filters because four exomes are too few for VQSR. A tuned GATK setup with a learned filter would likely narrow the gap to DeepVariant.
+- The trio Mendelian check uses GATK joint genotypes, so it tests GATK genotyping, not DeepVariant.
+- With four samples, outlier detection demonstrates the method and is not a statistically powered test. QC thresholds are reasonable defaults for a 100x exome, not validated limits.
+
+## References
+
+- Zook JM et al. (2016) Extensive sequencing of seven human genomes to characterize benchmark reference materials. Sci Data 3:160025.
+- Wagner J et al. (2022) Benchmarking challenging small variants with linked and long reads. Cell Genomics 2:100128. (GIAB v4.2.1 benchmarks)
+- Dwarshuis N et al. (2024) The GIAB genomic stratifications resource for human reference genomes. Nat Commun 15:9029.
+- Krusche P et al. (2019) Best practices for benchmarking germline small-variant calls in human genomes. Nat Biotechnol 37:555-560. (hap.py)
+- Cleary JG et al. (2015) Comparing variant call files for performance benchmarking of next-generation sequencing variant calling pipelines. bioRxiv 023754. (vcfeval)
+- Baid G et al. (2020) An extensive sequence dataset of gold-standard samples for benchmarking and development. bioRxiv 2020.12.11.422022. (input data)
+- Poplin R et al. (2018) A universal SNP and small-indel variant caller using deep neural networks. Nat Biotechnol 36:983-987. (DeepVariant)
+- McKenna A et al. (2010) The Genome Analysis Toolkit. Genome Res 20:1297-1303. (GATK)
+- Moelder F et al. (2021) Sustainable data analysis with Snakemake. F1000Research 10:33.
+- Chen S et al. (2018) fastp: an ultra-fast all-in-one FASTQ preprocessor. Bioinformatics 34:i884-i890.
+- Vasimuddin M et al. (2019) Efficient architecture-aware acceleration of BWA-MEM for multicore systems. IEEE IPDPS, 314-324. (BWA-MEM2)
+- Danecek P et al. (2021) Twelve years of SAMtools and BCFtools. GigaScience 10:giab008.
+- Pedersen BS, Quinlan AR (2018) Mosdepth: quick coverage calculation for genomes and exomes. Bioinformatics 34:867-868.
+- Quinlan AR, Hall IM (2010) BEDTools. Bioinformatics 26:841-842.
+- Ewels P et al. (2016) MultiQC. Bioinformatics 32:3047-3048.
+- Iglewicz B, Hoaglin DC (1993) How to Detect and Handle Outliers. ASQC Quality Press. (modified z-score)
+- Broad Institute. Picard toolkit. https://broadinstitute.github.io/picard
 
 ## Licence
 
